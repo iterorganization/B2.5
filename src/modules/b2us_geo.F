@@ -464,6 +464,7 @@
      .  Psi1, Psi2, dpsi(mpg%nCv),
      .  dpsi_max_down, dpsi_max_up
       logical match_found, ref_set
+      logical fc_cur, fc_prev
       intrinsic maxval, abs, sqrt
       external b2xbzb, intface, intvertex, ipgeti, xerrab, xertst
 
@@ -1240,12 +1241,23 @@
 
       if (allocated(mpg%fcs_wall)) then
       ! Count nFci
+      ! A new segment starts when the flux tube changes OR when the
+      ! field-alignment (grazing) status of the face changes, so that
+      ! grazing runs are split off from target runs within one tube.
         mpg%nFci = 0
+        fc_prev = abs(gm%fcQalf(mpg%fcs_wall(1),0)
+     &        *gm%fcBb(mpg%fcs_wall(1),0)
+     &        /gm%fcBb(mpg%fcs_wall(1),3)).lt.gm%Qalfmin
         do j = 2, mpg%nCg
+          fc_cur = abs(gm%fcQalf(mpg%fcs_wall(j),0)
+     &        *gm%fcBb(mpg%fcs_wall(j),0)
+     &        /gm%fcBb(mpg%fcs_wall(j),3)).lt.gm%Qalfmin
           if (maxval(mpg%cvFt(mpg%fcCv(mpg%fcs_wall(j), 1:2))) /=
-     &        maxval(mpg%cvFt(mpg%fcCv(mpg%fcs_wall(j-1), 1:2)))) then
+     &        maxval(mpg%cvFt(mpg%fcCv(mpg%fcs_wall(j-1), 1:2)))
+     &        .or. (fc_cur.neqv.fc_prev)) then
             mpg%nFci = mpg%nFci + 1
           end if
+          fc_prev = fc_cur
         end do
         mpg%nFci = mpg%nFci + 1
 
@@ -1255,20 +1267,31 @@
         ! Populate mapping array
         k = 1
         i = 1
+        fc_prev = abs(gm%fcQalf(mpg%fcs_wall(1),0)
+     &        *gm%fcBb(mpg%fcs_wall(1),0)
+     &        /gm%fcBb(mpg%fcs_wall(1),3)).lt.gm%Qalfmin
         do j = 2, mpg%nCg
+          fc_cur = abs(gm%fcQalf(mpg%fcs_wall(j),0)
+     &        *gm%fcBb(mpg%fcs_wall(j),0)
+     &        /gm%fcBb(mpg%fcs_wall(j),3)).lt.gm%Qalfmin
           if (maxval(mpg%cvFt(mpg%fcCv(mpg%fcs_wall(j), 1:2))) /=
-     &        maxval(mpg%cvFt(mpg%fcCv(mpg%fcs_wall(j-1), 1:2)))) then
+     &        maxval(mpg%cvFt(mpg%fcCv(mpg%fcs_wall(j-1), 1:2)))
+     &        .or. (fc_cur.neqv.fc_prev)) then
             mpg%fcs_wall_ind(k, 1) = i
             mpg%fcs_wall_ind(k, 2) = j - i
             if (mpg%cvOnClosedSurface
      &          (minval(mpg%fcCv(mpg%fcs_wall(i), 1:2)))) then
               mpg%fcs_wall_type(k) = 1
+            elseif (fc_prev) then
+              ! segment of field-aligned (grazing) faces: no sheath
+              mpg%fcs_wall_type(k) = 3
             else
               mpg%fcs_wall_type(k) = 2
             end if
             k = k + 1
             i = j
           end if
+          fc_prev = fc_cur
         end do
 
         ! Handle last entry
@@ -1279,6 +1302,8 @@
         if (mpg%cvOnClosedSurface
      &      (minval(mpg%fcCv(mpg%fcs_wall(i), 1:2)))) then
           mpg%fcs_wall_type(k) = 1
+        elseif (fc_prev) then
+          mpg%fcs_wall_type(k) = 3
         else
           mpg%fcs_wall_type(k) = 2
         end if
@@ -2163,6 +2188,8 @@ cxpb and re-order so they start at the tangency point
           iCv2 = cvsb(k,j)
           iFc = fcsb(k,j)
           iCv1 = maxval(mpg%fcCv(iFc,1:2))
+          if (abs(gm%fcQalf(iFc,0)*gm%fcBb(iFc,0)/gm%fcBb(iFc,3))
+     &        .lt.gm%Qalfmin) cycle
           if (j.lt.fcsbcounter(k)) then
             if (mpg%cvFt(iCv2).eq.mpg%cvFt(cvsb(k,j+1))) then
               mpg%cvAlongBoundary(iCv2) = .true.
