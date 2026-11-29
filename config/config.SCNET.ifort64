@@ -39,7 +39,7 @@ ifdef SOLPS_DEBUG
   endif
  endif
 else
- FCOPTS    = -O2 -xHost -fPIC -assume no2underscore
+ FCOPTS    = -O2 -xHost -fPIC -assume no2underscore -traceback
  ifdef SOLPS_MPI
   FPOPTS  += ${MPI_CPP}
  else
