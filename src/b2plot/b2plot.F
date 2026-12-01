@@ -1756,9 +1756,6 @@ c
 
       subroutine select_matrix
       integer i, j, is, ix, iy, ibc, iCv, iFc, iFt
-#ifdef WG_TODO
-      integer iso
-#endif
 
       cflag=.true.
       CVALUE: select case (cval)
@@ -4404,27 +4401,14 @@ c     assumes that bb is OK for 1d cases
           call intflux(mpg%nFc,mpg%nCv,mpg,geo,
      *      state%dv%fchdia,state%dv%ni(:,1),mach)
           call copy(mach(1,1),1.0_R8,nz,textbl)
-#ifdef WG_TODO
         case ('niso')
-          description='Isolated region'
+          description='Isolated regions'
           nz=1
           mach(:,0)=0.0_R8
-          do iso=1,nniso
-            do iy=nyiso1(iso),nyiso2(iso)
-              do ix=nxiso1(iso),nxiso2(iso)
-                if(mach(ix,iy,0) .gt. 0.0_R8) then
-                  write(*,'(a,2i4,a,i2,a,i2)')
-     1             'Overlapping isolated region in cell ',
-     2              ix,iy,' for isolated regions ',
-     3              nint(mach(ix,iy,0)),' and ',iso
-                else
-                  mach(ix,iy,0)=iso
-                endif
-              enddo
-            enddo
-           enddo
+          do iCv = 1, mpg%nCv
+            if (mpg%cvReg(iCv).eq.0) mach(iCv,0) = 1.0_R8
+          enddo
           call copy(mach,1.0_R8,nz,textbl)
-#endif
         case ('bc')
           description='Boundary conditions'
           nz=1

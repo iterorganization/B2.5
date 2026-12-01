@@ -1800,7 +1800,6 @@ cwdk eventually to be moved into init_geometry (or: defined through b2fgmtry)
 !     &   .not.smax(nCv,state%pl%zt,1).gt.0.0_R8)
 !     .  state%pl%zt = state%pl%ti*1e5_R8
       call createB2Diagnostic( nCv, ns, mpg%nnreg, state%diag )
-!WG_TODO      call init_state(mpg, geo, state)
 
 *   initialize 2d batch averages
       if (ibatch_av_all > 0) call batch_av_all_init (nCv, ns)
@@ -2155,7 +2154,6 @@ cxpb for neutral fluxes used in b2stbc_phys
       if(switch%b2stbc_feedback.eq.1.or.lfeedback) then
         call init_feedback(nFc, ns, switch, mpg, geo)
       endif
-!WG_TODO      call calc_mapping_rc (nx, ny, ns, mpg)
       nlimi = 0
 #ifdef B25_EIRENE
       filename=fort_lc//'44'

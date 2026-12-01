@@ -3,7 +3,7 @@
       use b2mod_types
       integer nx, ny, ns, ix, iy, is
       real (kind=R8) ::
-     *   z1(-1:nx,-1:ny,0:ns-1), y1(-1:nx,-1:ny), y2(-1:nx,-1:ny),
+     *  z1(-1:nx,-1:ny,0:ns-1), y1(-1:nx,-1:ny), y2(-1:nx,-1:ny),
      &  z2(-1:nx,-1:ny,0:ns-1), z3(-1:nx,-1:ny,0:ns-1),
      &  z4(-1:nx,-1:ny,0:ns-1),
      &  ma, mi, x(-1:nx)
