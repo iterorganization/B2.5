@@ -174,7 +174,8 @@ c 2002-09-11: logic revised
       integer ismain, ismain0, isfeedback, isfb
       integer nsmin, nsmax, ns1min, ns1max
       integer sput_phys_col, sput_phys_model, refl_model
-      integer iy_nocoreExB, nrings, bc_type16_ref, bc_type20_ref
+      integer iy_nocoreExB, nrings
+      integer bc_type13_ref, bc_type16_ref, bc_type20_ref, bc_type21_ref
       integer pfrregno1, pfrregno2, solregno
       integer ixref1, iyref1, nrings1
       integer ixref1_profile, iyref1_profile
@@ -620,6 +621,7 @@ c 2002-09-11: logic revised
       data pfrregno1/0/, pfrregno2/2/, solregno/3/
       data sput_phys_col/3/, sput_phys_model/1/, refl_model/1/
       data iy_nocoreExB/-2/, nrings/0/
+      data bc_type13_ref/1/, bc_type21_ref/1/
       data bc_type16_ref/1/, bc_type20_ref/1/
       data mw_jxa/-1/, mw_jsep/-1/
       data ix1/-1/, ix2/-1/, iy1/-1/, iy2/-1/
@@ -1470,8 +1472,10 @@ c 2002-09-11: logic revised
       call xertst (sput_dst3.lt.ns, 'faulty b2stbr_sput_dst3')
       call ipgeti ('nrings_for_no_speedup_averaging', nrings)
       call ipgeti ('b2news_iy_nocoreExB', iy_nocoreExB)
+      call ipgeti ('b2stbc_type13_ref', bc_type13_ref)
       call ipgeti ('b2stbc_type16_ref', bc_type16_ref)
       call ipgeti ('b2stbc_type20_ref', bc_type20_ref)
+      call ipgeti ('b2stbc_type21_ref', bc_type21_ref)
       call ipgeti ('b2stbc_isfeedback', isfeedback)
       call ipgeti ('b2stbc_pfrregno1', pfrregno1)
       call ipgeti ('b2stbc_pfrregno2', pfrregno2)
@@ -1770,10 +1774,14 @@ c 2002-09-11: logic revised
       endif
       if (iy_nocoreExB.gt.-2) iy_nocoreExB = conformal_convert
      .  (non_commensurate,2,jxa,iy_nocoreExB,nx,ny,nx1,ny1,2)
+      bc_type13_ref = 2 + conformal_convert
+     .  (non_commensurate,2,jxa,bc_type13_ref-2,nx,ny,nx1,ny1,2)
       bc_type16_ref = 2 + conformal_convert
      .  (non_commensurate,2,jxa,bc_type16_ref-2,nx,ny,nx1,ny1,2)
       bc_type20_ref = 2 + conformal_convert
      .  (non_commensurate,2,jxa,bc_type20_ref-2,nx,ny,nx1,ny1,2)
+      bc_type21_ref = 2 + conformal_convert
+     .  (non_commensurate,2,jxa,bc_type21_ref-2,nx,ny,nx1,ny1,2)
       if (ixref.ge.0) then
         ixref1 = conformal_convert
      .   (non_commensurate,1,ixref,iyref,nx,ny,nx1,ny1,4)
@@ -1913,10 +1921,14 @@ c 2002-09-11: logic revised
           iswitch = nrings1
         case('b2news_iy_nocoreExB')
           iswitch = iy_nocoreExB
+        case('b2stbc_type13_ref')
+          iswitch = bc_type13_ref
         case('b2stbc_type16_ref')
           iswitch = bc_type16_ref
         case('b2stbc_type20_ref')
           iswitch = bc_type20_ref
+        case('b2stbc_type21_ref')
+          iswitch = bc_type21_ref
         case('b2tqna_ixref','set_transport_ixref')
           iswitch = ixref1
         case('set_transport_iyref')
