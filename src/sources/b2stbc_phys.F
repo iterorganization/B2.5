@@ -5,6 +5,7 @@
      &  wrong_flow, main_call, praverage, bc_for_equations)             !srv 15.02.26
       use b2mod_types
       use b2mod_math
+      use b2mod_user_namelist
       use b2mod_boundary_namelist
       use b2mod_neutrals_namelist
       use b2mod_constants
@@ -45,7 +46,7 @@
       real (kind=R8) :: praverage(2)
       type (switches), intent (in) :: switch
       type (geometry), intent (in) :: geo
-      type (mapping), intent (in) :: mpg
+      type (mapping), intent (inout) :: mpg
       type (B2Plasma), intent (in) :: pl
       type (B2Derivatives), intent (inout) :: dv
       type (B2Rates), intent (in) :: rt
@@ -72,19 +73,16 @@
 *.declarations
 
 *   ..local variables
-      integer iCv1, iCv2, iFc, is, ib, ibc, k
+      integer iCv, iCv1, iCv2, iFc, iFs, iFt, iFn, is, ib, ibc, i, k
 #ifdef WG_TODO
-     & ,coreregno, coreregn2, ireg,
-     1  bc_type16_ref, bc_type16_ix, bc_type16_iy, bc_type16_i,
-     2  bc_type16_ixx,
-     1  bc_type20_ref, bc_type20_ix, bc_type20_iy, bc_type20_i,
-     2  bc_type20_ixx,
-     1  bc_type21_ref, bc_type21_ix, bc_type21_iy, bc_type21_i,
-     2  bc_type21_ixx
+     & ,coreregno, coreregn2, ireg
       integer       :: num_inner                                        !srv 26.11.02
       integer, save :: istyle_average_pr = 0, istyle_fchi = 0           !srv 08.08.02 14.02.05
       integer, save :: iform_corr_dia = 0                               !srv 25.07.05
 #endif
+      integer, save :: bc_type16_ref = 0
+      integer, save :: bc_type20_ref = 0
+      integer, save :: bc_type21_ref = 0
       integer, save :: bcpot_16_step = 50                               !Solovyev 23.05.14 !srv 29.09.15 }
       integer, save :: bccon_flux_fb_style = 0
       integer, save :: bcene_15_style = 1                               !srv 19.04.13
@@ -95,14 +93,14 @@
       logical once_bccon(0:ns-1), once_bcene, once_bceni, once_bcpot    !srv 16.02.12 12.02.15 29.09.15
       real (kind=R8) ::
      &  naua2sum(0:ns-1), naua2average(0:ns-1),
-     &  pzaverage, pzsum, volsum,
+     &  pzaverage, bbaverage, bbsum, pzsum, volsum,
      &  wrks, vbc, csbc
 #ifdef WG_TODO
      1  ,volave
      &  ,s0, s0hz, ua2sum, ua2average(0:ns-1)                           !srv 07.04.00 15.02.02
      &  ,uasum, uaaverage(0:ns-1)                                       !srv 15.02.02
      &  ,nesum, tisum, tiaverage, tesum,                                !srv 15.12.00 25.01.02
-     &  ,nasum, naave, naaverage(0:ns-1), bbsum, bbaverage              !srv 22.01.02 18.10.04
+     &  ,nasum, naave, naaverage(0:ns-1)                                !srv 22.01.02 18.10.04
       real (kind=R8) :: bzhzsum, bzhzaverage
 #endif
       real (kind=R8) :: bzsum, bzaverage                                !lk 20.11.07
@@ -131,8 +129,6 @@
       integer isfeedback, fix_fch_in_fhe_sheath, is_kinetic
       integer, save :: fix_sx_in_fhe_sheath = 1                         !srv 08.05.09
       save coreregno, coreregn2,
-     1  bc_type16_ref, bc_type20_ref,
-     2  bc_type21_ref,
      *  isfeedback, fix_fch_in_fhe_sheath,
      *  is_kinetic
 #endif
@@ -151,10 +147,8 @@
      .  fyt, gam0, gam1, tlimit, cone0, coni0, flo,
      .  cum_flo_vadia, cum_flo_vaecrb, flo_vedia, flo_veecrb
       data coreregno/1/, coreregn2/4/,
-     & bc_type16_ref/1/, bc_type20_ref/1/,
      & isfeedback/0/, conduction_only/0/, no_hybr_e/0/, no_hybr_i/0/,
-     & fix_fch_in_fhe_sheath/2/,
-     & bc_type21_ref/1/, is_kinetic/0/
+     & fix_fch_in_fhe_sheath/2/, is_kinetic/0/
       real (kind=R8) :: harm, upwind
       external harm, upwind
 #endif
@@ -171,6 +165,11 @@
        call ipgeti ('b2stbc_bceni_15_style', bceni_15_style)
        call ipgeti ('b2stbc_bcpot_12_style', bcpot_12_style)
        call ipgeti ('b2stbc_bcenk_17_style', bcenk_17_style)
+       call ipgeti ('b2stbc_type16_ref', bc_type16_ref)
+       call ipgeti ('b2stbc_type20_ref', bc_type20_ref)
+       call ipgeti ('b2stbc_type21_ref', bc_type21_ref)
+       call ipgeti ('b2stbc_type16_kinetic_energy',
+     1  bc_type16_kinetic_energy)
 c The following switches are only used in 'WG-TODO' blocks, i.e. not yet converted to wide grid functionality
 c       call ipgeti ('b2tfhe_conduction_only', conduction_only)
 c       call ipgeti ('b2stbc_iform_corr_dia', iform_corr_dia)        !srv 25.07.05
@@ -186,17 +185,12 @@ c     2     'faulty internal parameter coreregn2')
 c       endif
 c       call ipgeti ('b2tfhe_no_hybr', no_hybr_e)
 c       call ipgeti ('b2tfhi_no_hybr', no_hybr_i)
-c       call ipgeti ('b2stbc_type16_ref', bc_type16_ref)
-c       call ipgeti ('b2stbc_type20_ref', bc_type20_ref)
-c       call ipgeti ('b2stbc_type21_ref', bc_type21_ref)
 c       call ipgeti ('b2stbc_fix_fch_in_fhe_sheath',
 c     1  fix_fch_in_fhe_sheath)
 c       call ipgeti ('b2stbc_fix_sx_in_fhe_sheath',
 c     1  fix_sx_in_fhe_sheath)                                       !srv 08.05.09
 c       call ipgeti ('b2stbc_istyle_fchi', istyle_fchi)              !srv 14.02.05
 c       call ipgeti ('b2stbc_bcpot_16_step', bcpot_16_step)          !Solovyev 23.05.14 !srv 29.09.15
-c       call ipgeti ('b2stbc_type16_kinetic_energy',
-c     1  bc_type16_kinetic_energy)
 c       call ipgeti ('b2stbc_average_pr', istyle_average_pr)         !srv 08.08.02
       endif
 *   ..test nCv, nFc, ns
@@ -275,6 +269,7 @@ c       call ipgeti ('b2stbc_average_pr', istyle_average_pr)         !srv 08.08.
       naua2sum  = 0.0_R8
       volsum    = 0.0_R8
       bzsum     = 0.0_R8
+      bbsum     = 0.0_R8
       do ib = 1, nbc
        ! identify core boundaries; assume all core boundaries
        ! form single flux surface
@@ -293,6 +288,7 @@ c       call ipgeti ('b2stbc_average_pr', istyle_average_pr)         !srv 08.08.
      .       pl%na(iCv1,is)*pl%ua(iCv1,is)**2
          enddo
 *      ..accumulate the average fcBb(:,2) for inner flux surface
+         bbsum = bbsum + geo%fcS(iFc)*geo%fcBb(iFc,3)
          bzsum = bzsum + geo%fcS(iFc)*geo%fcBb(iFc,2)
         enddo
        endif
@@ -300,49 +296,25 @@ c       call ipgeti ('b2stbc_average_pr', istyle_average_pr)         !srv 08.08.
       if (volsum.gt.0.0_R8) then
         pzaverage    = pzsum/volsum
         naua2average = naua2sum/volsum
+        bbaverage    = bbsum/volsum
         bzaverage    = bzsum/volsum
+      else
+        pzaverage    = 0.0_R8
+        naua2average = 0.0_R8
+        bbaverage    = 0.0_R8
+        bzaverage    = 0.0_R8
       endif
 
 #ifdef WG_TODO
 cwdk code to be removed after full adaption to unstructured solver...
 
-      if (istyle_average_pr .eq.0) then                           !srv 08.08.02
-       iy = -1                                                    !srv 24.03.99
-       pzsum =0.0_R8                                              !srv 24.03.99 18.01.02
-       volsum=0.0_R8                                              !srv 24.03.99
-       do ix = -1, nx                                             !srv 26.11.02
-        if (on_closed_surface(ix,iy)) then                        !srv 26.11.02
-         pzsum=pzsum + pz(ix,iy)*vol(ix,iy)                       !srv 24.03.99 18.01.02
-         volsum=volsum + vol(ix,iy)                               !srv 24.03.99
-        endif                                                     !srv 26.11.02
-       enddo                                                      !srv 24.03.99
-       if (volsum.gt.0.0_R8) pzaverage=pzsum/volsum               !srv 24.03.99 18.01.02
-      else                                                        !srv 08.08.02
-       iy = 0                                                     !srv 24.03.99  07.06.02 {
-       pzsum = 0.0_R8                                             !srv 24.03.99 18.01.02
-       volsum = 0.0_R8                                            !srv 24.03.99
-       num_inner = 0                                              !srv 26.11.02
-       do ix = -1, nx                                             !srv 26.11.02
-        if (on_closed_surface(ix,iy)) then                        !srv 26.11.02
-         pzsum=pzsum
-     *   + (pz(ix,iy)+pz(bottomix(ix,iy),bottomiy(ix,iy)))        !srv 24.03.99 18.01.02
-         volsum=volsum + vol(ix,iy)                               !srv 24.03.99
-         num_inner=num_inner+1                                    !srv 26.11.02
-        endif                                                     !srv 26.11.02
-       enddo                                                      !srv 24.03.99
-       if (num_inner.gt.0)
-     >  pzaverage=pzsum*0.5_R8/real(num_inner,R8)                 !srv 24.03.99 18.01.02 07.06.02 } 26.11.02
-      endif                                                       !srv 08.08.02
 *   ..find the average ne, te, ti, bb for inner flux surface      !srv 15.12.00 18.10.04
-      bbsum = 0.0_R8                                              !srv 18.10.04
       nesum = 0.0_R8                                              !srv 15.12.00 25.01.02
       tesum = 0.0_R8                                              !srv 15.12.00
       tisum = 0.0_R8                                              !srv 15.12.00
       bzhzsum = 0.0_R8                                            !lk 20.11.07
-      bbaverage = 0.0_R8                                          !lk 20.11.07
       do ix = -1, nx                                              !srv 26.11.02
        if (on_closed_surface(ix,iy)) then                         !srv 26.11.02
-        bbsum=bbsum + bb(ix,iy,3)*vol(ix,iy)                      !srv 18.10.04
         nesum=nesum + ne(ix,iy)*vol(ix,iy)                        !srv 15.12.00 25.01.02
         tisum=tisum + ti(ix,iy)*vol(ix,iy)                        !srv 15.12.00
         tesum=tesum + te(ix,iy)*vol(ix,iy)                        !srv 15.12.00
@@ -350,7 +322,6 @@ cwdk code to be removed after full adaption to unstructured solver...
        endif                                                      !srv 26.11.02
       enddo                                                       !srv 15.12.00
       if (volsum.gt.0.0_R8) then
-       bbaverage=bbsum/volsum                                     !srv 18.10.04
        tiaverage=tisum/volsum                                     !srv 15.12.00
        bzhzaverage=bzhzsum/volsum                                 !lk 20.11.07
       end if
@@ -500,46 +471,50 @@ cwdk  now need to recompute full diamagnetic component for ud
 * -- Moving core tally according to B.C.
 * -- Must be done only once!
 
-#ifdef WG_TODO
-        IF (ncall_b2stbc_phys.eq.0 .and. bc_type16_ref.gt.1) THEN
-          IF (BCCHAR(IB).EQ.'S' .AND.
-     &       (BCENE(IB).EQ.16.or.BCENE(IB).EQ.17.or.BCENE(IB).EQ.20.or.
-     &        BCENI(IB).EQ.16.or.BCENI(IB).EQ.17.or.BCENI(IB).EQ.20))
+      IF (ncall_b2stbc_phys.eq.0 .and. bc_type16_ref.gt.0) THEN
+        DO IB = 1, NBC
+          IF ((BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).EQ.'A') .AND.
+     &        (BCENE(IB).EQ.16.or.BCENE(IB).EQ.17.or.BCENE(IB).EQ.20.or.
+     &         BCENI(IB).EQ.16.or.BCENI(IB).EQ.17.or.BCENI(IB).EQ.20))
      &     THEN
-            DO IX = 1, bc_list_size(ib)
-              bc_type16_ix=bc_list_x(ix,ib)
-              bc_type16_iy=bc_list_y(ix,ib)
-              do bc_type16_i=1,bc_type16_ref      ! how many steps away from the boundary?
-                bc_type16_ixx=topix(bc_type16_ix,bc_type16_iy)
-                bc_type16_iy=topiy(bc_type16_ix,bc_type16_iy)
-                bc_type16_ix=bc_type16_ixx
-                call xertst (-2.lt.bc_type16_ix.and.
-     &                       bc_type16_ix.lt.nx+1,
-     1           'stepped off x-grid in type 16 bc')
-                call xertst (-2.lt.bc_type16_iy.and.
-     &                       bc_type16_iy.lt.ny+1,
-     1           'stepped off y-grid in type 16 bc')
-              enddo
-              region(bc_type16_ix,bc_type16_iy,2) =
-     .         region(topix(bc_list_x(ix,ib),bc_list_y(ix,ib)),
-     .                topiy(bc_list_x(ix,ib),bc_list_y(ix,ib)),2)
-              region(topix(bc_list_x(ix,ib),bc_list_y(ix,ib)),
-     .               topiy(bc_list_x(ix,ib),bc_list_y(ix,ib)),2) = 0
-            ENDDO
-            if (bc_type16_ref.gt.2) then
+            iFt = steps_from_core(mpg, bc_type16_ref)
+            iFn = steps_from_core(mpg, bc_type16_ref+1)
+            iCv = mpg%ftCv(mpg%ftCvP(iFt,1))
+            iFs = 0
+            do i = 1, mpg%cvFcP(iCv,2)
+              if (iFs.ne.0) cycle
+              iFc = mpg%cvFc(mpg%cvFcP(iCv,1)+i-1)
+              iCv1 = mpg%fcCv(iFc,1)
+              iCv2 = mpg%fcCv(iFc,2)
+              if (iCv1.eq.iCv) then
+                if (mpg%cvFt(iCv2).eq.iFn) iFs = mpg%fcFs(iFc)
+              else if (iCv2.eq.iCv) then
+                if (mpg%cvFt(iCv1).eq.iFn) iFs = mpg%fcFs(iFc)
+              end if
+            end do
+            iCv = mpg%bcCv(mpg%bcCvP(ib,1),1)
+            do i = 1, mpg%fsFcP(iFs,2)
+              iFc = mpg%fsFc(mpg%fsFcP(iFs,1)+i-1)
+              mpg%fcReg(iFc) = mpg%fcReg(mpg%cvFc(mpg%cvFcP(iCv,1)))
+            end do
+            do i = 1, mpg%bcCvP(ib,2)
+              iFc =
+     .         mpg%cvFc(mpg%cvFcP(mpg%bcCv(mpg%bcCvP(ib,1)+i-1,1),1))
+              mpg%fcReg(iFc) = 0
+            end do
+            if (bc_type16_ref.gt.1) then
               write(*,'(a,i2,a)')
      .         'Moved core radial flux tally position by ',
-     .          bc_type16_ref-1,' radial steps.'
-            else if (bc_type16_ref.eq.2) then
+     .          bc_type16_ref,' radial steps.'
+            else if (bc_type16_ref.eq.1) then
               write(*,'(a)')
-     .         'Moved core radial flux tally position by '//
-     .         '1 radial step.'
+     .         'Moved core radial flux tally position by 1 radial step.'
             endif
           ENDIF
-        ENDIF
-#endif
+        ENDDO
+      ENDIF
 
-      if (switch%b2npmo_iout.eq.1 .or. switch%iout_b2wdat.eq.4) then               !srv 11.09.09 {
+      if (switch%b2npmo_iout.eq.1 .or. switch%iout_b2wdat.eq.4) then     !srv 11.09.09 {
        do is = 0, ns-1
         write (chns,'(i3.3)') is
         wrk0=srw%smo0(:,0,is)+
@@ -646,13 +621,16 @@ cwdk  now need to recompute full diamagnetic component for ud
 
       subroutine b2stbc_phys_species(ib)
       implicit none
-      integer is, ib, ibc, ib0, ibc0, ibw, isb
-      integer iCv, iCv1, iCv2, iFc, iVx1, iVx2
+      integer i, is, ib, ibc, ib0, ibc0, ibw, isb
+      integer iCv, iCv1, iCv2, iFc, iFt, iVx1, iVx2
 #ifdef B25_EIRENE
       integer isa, ism, ix, k
 #endif
-      real (kind=R8) :: s1, t0, t1, t2, t3, t4, vbnd,
-     .  totpar, totflux, totfluxn, totfluxi, a, cs, csb, wrk
+      real (kind=R8) :: t0, t1, t2, t3, t4, vbnd, naave, volave,
+     .  totpar, totflux, totfluxn, totfluxi, a, csb, wrk
+#ifdef WG_TODO
+      real (kind=R8) :: s1, cs
+#endif
       real (kind=R8), external :: intvertex_s
       logical ishigh
 
@@ -1749,7 +1727,6 @@ cxpb  Add contribution from Eirene core boundary fluxes
 
         case (20)
           call xerrab ('b2stbc_phys -- BCCON = 20 not adapted for WG')
-#ifdef WG_TODO
           if(ncall_b2stbc_phys.eq.0) then
             write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON = 20 : constant density (neo) ',
@@ -1762,58 +1739,33 @@ cxpb  Add contribution from Eirene core boundary fluxes
      >       call xertst (switch%ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 20')
           endif
-          IF(BCCHAR(IB).EQ.'S') THEN
+          IF(BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).EQ.'A') THEN
             naave = 0.0_R8
             volave = 0.0_R8
-            DO IX = 1, BC_LIST_SIZE(IB)
-              bc_type20_ix=bc_list_x(ix,ib)
-              bc_type20_iy=bc_list_y(ix,ib)
-              do bc_type20_i=1,bc_type20_ref  ! how many steps away from the boundary?
-                bc_type20_ixx=topix(bc_type20_ix,bc_type20_iy)
-                bc_type20_iy=topiy(bc_type20_ix,bc_type20_iy)
-                bc_type20_ix=bc_type20_ixx
-                call xertst (-2.lt.bc_type20_ix.and.
-     &                             bc_type20_ix.lt.nx+1,
-     1           'stepped off x-grid in type 20 bc')
-                call xertst (-2.lt.bc_type20_iy.and.
-     &                             bc_type20_iy.lt.ny+1,
-     1           'stepped off y-grid in type 20 bc')
-              enddo
-              naave=naave+na(bc_type20_ix,bc_type20_iy,is)*
-     1         vol(bc_type20_ix,bc_type20_iy)
-              volave=volave+vol(bc_type20_ix,bc_type20_iy)
+            iFt = steps_from_core(mpg, bc_type20_ref)
+            do i = 1, mpg%ftCvP(iFt,2)
+              iCv = mpg%ftCv(mpg%ftCvP(iFt,1)+i-1)
+              naave=naave+pl%na(iCv,is)*geo%cvVol(iCv)
+              volave=volave+geo%cvVol(iCv)
             end do
             naave=naave/volave
-            DO IX = 1, BC_LIST_SIZE(IB)
-              bc_type20_ix=bc_list_x(ix,ib)
-              bc_type20_iy=bc_list_y(ix,ib)
-              do bc_type20_i=1,bc_type20_ref  ! how many steps away from the boundary?
-                bc_type20_ixx=topix(bc_type20_ix,bc_type20_iy)
-                bc_type20_iy=topiy(bc_type20_ix,bc_type20_iy)
-                bc_type20_ix=bc_type20_ixx
-                call xertst (-2.lt.bc_type20_ix.and.
-     &                             bc_type20_ix.lt.nx+1,
-     1           'stepped off x-grid in type 20 bc')
-                call xertst (-2.lt.bc_type20_iy.and.
-     &                             bc_type20_iy.lt.ny+1,
-     1           'stepped off y-grid in type 20 bc')
-              enddo
-              SNA0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0,IS)=
-     .         VBIG*CONPAR(IS,IB,1)*
-     .         SY(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))*
-     .         na(bc_type20_ix,bc_type20_iy,is)/naave
-              SNA0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1,IS)=
-     .        -VBIG*SY(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))
+            do ibc = 1, mpg%bcCvP(ib,2)
+              iCv1 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)
+              iCv2 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
+              iFc = mpg%cvFc(mpg%cvFcP(iCv1,1))
+              srw%sna0(iCv1,0,IS)=
+     .         VBIG*CONPAR(IS,IB,1)*geo%fcS(iFc)*pl%na(iCv2,is)/naave
+              srw%sna0(iCv1,1,IS)=
+     .        -VBIG*geo%fcS(iFc)
             end do
           ELSE
             CALL XERRAB
      1       ('B2STBC -- BCCON=20, NOT AVAILABLE FOR N,W,E')
           ENDIF
-          DO IX = 1, BC_LIST_SIZE(IB)
-            SNA0_NO_MDF(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),:,IS)=
-     .       SNA0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),:,IS)
-          ENDDO                                                     !srv 23.09.08 }
-#endif
+          do ibc = 1, mpg%bcCvP(ib,2)
+            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)
+            SNA0_NO_MDF(iCv,:,IS)=srw%sna0(iCv,:,IS)
+          end do                                                         !srv 23.09.08 }
 
 *    -- BCCON=21 -- PRESCRIBE THE VALUE OF THE DENSITY !lk and IYS 01.03.2013
 *                   AND ADD A POLOIDAL DENSITY VARIATION TO GET A SOLUTION
@@ -2224,7 +2176,6 @@ cxpb  Add contribution from Eirene core boundary fluxes
 
         case (24)
           call xerrab ('b2stbc_phys -- BCCON = 24 not adapted for WG')
-#ifdef WG_TODO
           if(ncall_b2stbc_phys.eq.0) then
             write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCCON = 24 : constant density (modified by nearby ring) ',
@@ -2233,57 +2184,37 @@ cxpb  Add contribution from Eirene core boundary fluxes
             call xertst(CONPAR(IS,IB,1).gt.0.0_R8,
      1       'BCCON = 24, CONPAR(,,1) !> 0')
             call xertst(CONPAR(is,ib,2).gt.0.0_R8,
-     &           'faulty parameter conpar2')
+     &       'faulty parameter conpar2')
             iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
+            call xertst(mpg%cvOnClosedSurface(iCv),
+     .       'BCCON = 24 only applicable to core boundaries !')
             if (mpg%cvOnClosedSurface(iCv).and.ishigh)
      >       call xertst (switch%ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 24')
           endif
-          if (conpar(ib,2).gt.0.0_R8) t3 = conpar(ib,2)
-          if (conpar(ib,2).le.0.0_R8) t3 = switch%b2stbc_bc_ref
-          IF(BCCHAR(IB).EQ.'S') THEN
+          if (conpar(is,ib,2).gt.0.0_R8) t3 = conpar(is,ib,2)
+          if (conpar(is,ib,2).le.0.0_R8) t3 = switch%b2stbc_bc_ref
+          IF(BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).EQ.'A') THEN
             naave = 0.0_R8
             volave = 0.0_R8
-            DO IX = 1, BC_LIST_SIZE(IB)
-              bc_type21_ix=bc_list_x(ix,ib)
-              bc_type21_iy=bc_list_y(ix,ib)
-              do bc_type21_i=1,bc_type21_ref      ! how many steps away from the boundary?
-                bc_type21_ixx=topix(bc_type21_ix,bc_type21_iy)
-                bc_type21_iy=topiy(bc_type21_ix,bc_type21_iy)
-                bc_type21_ix=bc_type21_ixx
-                call xertst (-2.lt.bc_type21_ix.and.
-     &                             bc_type21_ix.lt.nx+1,
-     1           'stepped off x-grid in type 24 bc')
-                call xertst (-2.lt.bc_type21_iy.and.
-     &                             bc_type21_iy.lt.ny+1,
-     1           'stepped off y-grid in type 24 bc')
-              enddo
-              naave=naave+na(bc_type21_ix,bc_type21_iy,is)*
-     1                   vol(bc_type21_ix,bc_type21_iy)
-              volave=volave+vol(bc_type21_ix,bc_type21_iy)
+            iFt = steps_from_core(mpg, bc_type21_ref)
+            do i = 1, mpg%ftCvP(iFt,2)
+              iCv = mpg%ftCv(mpg%ftCvP(iFt,1)+i-1)
+              naave=naave+pl%na(iCv,is)*geo%cvVol(iCv)
+              volave=volave+geo%cvVol(iCv)
             end do
             naave=naave/volave
-            DO IX = 1, BC_LIST_SIZE(IB)
-              bc_type21_ix=bc_list_x(ix,ib)
-              bc_type21_iy=bc_list_y(ix,ib)
-              do bc_type21_i=1,bc_type21_ref      ! how many steps away from the boundary?
-                bc_type21_ixx=topix(bc_type21_ix,bc_type21_iy)
-                bc_type21_iy=topiy(bc_type21_ix,bc_type21_iy)
-                bc_type21_ix=bc_type21_ixx
-                call xertst (-2.lt.bc_type21_ix.and.
-     &                             bc_type21_ix.lt.nx+1,
-     1           'stepped off x-grid in type 24 bc')
-                call xertst (-2.lt.bc_type21_iy.and.
-     &                             bc_type21_iy.lt.ny+1,
-     1           'stepped off y-grid in type 24 bc')
-              enddo
-              SNA0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0,IS)=
-     .         VBIG*CONPAR(IS,IB,1)*
-     .         SY(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))*
-     .         ((1.0_R8-t3)+t3*na(bc_type21_ix,bc_type21_iy,is)/naave)
-              SNA0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1,IS)=
-     .        -VBIG*SY(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))
+            do ibc = 1, mpg%bcCvP(ib,2)
+              iCv1 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)
+              iCv2 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
+              iFc = mpg%cvFc(mpg%cvFcP(iCv1,1))
+              srw%sna0(iCv1,0,IS)=
+     .         VBIG*CONPAR(IS,IB,1)*geo%fcS(iFc)*
+     .         ((1.0_R8-t3)+t3*pl%na(iCv2,is)/naave)
+              srw%sna0(iCv1,1,IS)=
+     .        -VBIG*geo%fcS(iFc)
             end do
+#ifdef WG_TODO
           ELSE IF(BCCHAR(IB).EQ.'N') THEN
             naave = 0.0_R8
             volave = 0.0_R8
@@ -2329,11 +2260,11 @@ cxpb  Add contribution from Eirene core boundary fluxes
      .         SY(BOTTOMIX(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),
      .            BOTTOMIY(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)))
             end do
+#endif
           ELSE
             CALL XERRAB
-     1       ('B2STBC -- BCCON=24, NOT AVAILABLE FOR W,E')
+     1       ('B2STBC -- BCCON=24, ONLY AVAILABLE FOR CORE BOUNDARIES')
           ENDIF
-#endif
 
 * -- BCCON=25  Feedback boundary condition: PRESCRIBE THE AVERAGE VALUE OF THE DENSITY  !lk and IYS 01.03.2013{
 *              AND ADD A POLOIDAL DENSITY VARIATION FROM NEIGHBOURING RADIAL CELL.
@@ -3206,15 +3137,14 @@ cwdk      radial direction at N/S - unchanged for aligned grids)
 
         case (11)
           call xerrab ('b2stbc_phys -- BCMOM = 11 not adapted for WG')
-#ifdef WG_TODO
           if(ncall_b2stbc_phys.eq.0) then
             write(*,'(a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM = 11 : ROZ parallel momentum bc on ',BCCHAR(IB),
      1       boundary_location(ib),
      2       ' for species ',IS
-            write(*,*) ' BCMOM=11 no longer supported !'
-            write(0,*) ' BCMOM=11 no longer supported !'
+            call xerrab('BCMOM=11 no longer supported !')
           endif
+#ifdef WG_TODO
           IF(BCCHAR(IB).EQ.'S') THEN
             DO IX = 1, BC_LIST_SIZE(IB)
               IF (BC_LIST_X(IX,IB).GE.0) THEN
@@ -3395,28 +3325,30 @@ cwdk      radial direction at N/S - unchanged for aligned grids)
 *                B_average/B_local
 
         case (15)
-          call xerrab ('b2stbc_phys -- BCMOM = 15 not adapted for WG')
-#ifdef WG_TODO
           if(ncall_b2stbc_phys.eq.0) then
             write(*,'(a,a,1p,g14.7,a,a,a,a,i3)')
      .       'BCMOM = 15 : specified parallel velocity as a function',
      &       ' of poloidal coordinate ',MOMPAR(IS,IB,1),
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
+            iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
+            call xertst(mpg%cvOnClosedSurface(iCv),
+     .       'BCMOM = 15 only applicable to core boundaries !')
           endif
-          IF(BCCHAR(IB).EQ.'S') THEN
-            DO IX = 1, BC_LIST_SIZE(IB)
-              SMO0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0,IS)=
+          IF(BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).EQ.'A') THEN
+            do ibc = 1, mpg%bcCvP(ib,2)
+              iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)
+              iFc = mpg%cvFc(mpg%cvFcP(iCv,1))
+              srw%smo0(iCv,0,IS)=
      .         VBIG*NE00*AM(IS)*MOMPAR(IS,IB,1)*
-     .         (bbaverage/bb(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),3))*
-     &         SYHZ(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))                  !srv 24.08.08
-              SMO0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1,IS)=
+     .         (bbaverage/geo%fcBb(iFc,3))*
+     &         geo%fcS(iFc)*geo%fcHz(iFc)
+              srw%smo0(iCv,1,IS)=
      &        -VBIG*NE00*AM(IS)*
-     .         SYHZ(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))                  !srv 24.08.08
-            END DO
+     .         geo%fcS(iFc)*geo%fcHz(iFc)
+            end do
           ELSE
-            CALL XERRAB ('B2STBC -- BCMOM=15, ONLY FOR S')
-          ENDIF                                                         !srv 02.04.09 }
-#endif
+            CALL XERRAB ('B2STBC -- BCMOM=15, ONLY FOR CORE BOUNDARIES')
+          ENDIF
 
 * -- BCMOM=16 -- PRESCRIBE THE AVERAGE VALUE OF THE PARALLEL VELOCITY   !lk 12.12.12 {
 
@@ -3514,8 +3446,8 @@ cwdk      radial direction at N/S - unchanged for aligned grids)
 
       subroutine b2stbc_phys_ene(ib)
       implicit none
-      integer ib, ibw, ibc, ibc0, ib0, is, ism
-      integer iCv, iCv1, iCv2, iFc, iVx1, iVx2
+      integer i, ib, ibw, ibc, ibc0, ib0, is, ism
+      integer iCv, iCv1, iCv2, iFc, iFt, iVx1, iVx2
       real (kind=R8) :: cs, vte, s1, t0, t1, t2, t3, t4,
      .  neave, totpar, totflux, teave, weight, wrk
       real (kind=R8), external :: intvertex_s
@@ -4289,10 +4221,7 @@ cxpb code segment analog to b2tfhe
 #endif
 
 * -- BCENE=11 -- FROM B2STBC_SPB                                       !srv 01.02.09 {
-!srv added accumulation in order to account twice b.c. for corner cells
       case (11)
-          call xerrab ('b2stbc_phys -- BCENE = 11 not adapted for WG')
-#ifdef WG_TODO
         if(ncall_b2stbc_phys.eq.0) then
           write(*,'(a,1p,g14.7,a,g14.7,a,a,a)')
      .     'BCENE = 11 : from b2stbc_spb '//
@@ -4300,53 +4229,26 @@ cxpb code segment analog to b2tfhe
      1     ' and ENEPAR(,2) =',ENEPAR(IB,2),
      2     ' on ',BCCHAR(IB),boundary_location(ib)
         endif
-        IF(BCCHAR(IB).EQ.'S') THEN
-          DO IX = 1, BC_LIST_SIZE(IB)
-!            vte = sqrt(bcint(te,nx,ny,ix,ib)/me)
-            vte = sqrt(te(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))/me)
-            s0 = vol(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))/
-     &           hy1(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))
-            if(switch%mdf_fhe.ne.0) then                                    !srv 21.03.09 {
-              she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0) =
-     &         she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0) -
-     &          fhePSch(topix(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),
-     &                  topiy(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),1,1)
-            endif                                                    !srv 21.03.09 }
-            she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)=
-     &       she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)+ENEPAR(IB,1)*
-     &       max(0.0_R8,-floe_noc(
-     &         topix(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),
-     &         topiy(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),1,1))       !srv 28.10.02
-            she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),3)=
-     &       she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),3)+ENEPAR(IB,2)*
-     &       vte*s0
-!     &       vte*SY(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))
-          ENDDO
-        ELSEIF(BCCHAR(IB).EQ.'N') THEN
-          DO IX = 1, BC_LIST_SIZE(IB)
-!            vte = sqrt(bcint(te,nx,ny,ix,ib)/me)
-            vte = sqrt(te(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))/me)
-            s0 = vol(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))/
-     &           hy1(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))
-            if(switch%mdf_fhe.ne.0) then                             !srv 21.03.09 {
-              she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0) =
-     &         she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0) +
-     &         fhePSch(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1,1)
-          endif                                                      !srv 21.03.09 }
-            she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)=
-     &       she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)+ENEPAR(IB,1)*
+        IF(BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).EQ.'N'.or.
+     &     BCCHAR(IB).EQ.'A') THEN
+          do ibc = 1, mpg%bcCvP(ib,2)
+            iCv1 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)
+            iCv2 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
+            iFc = mpg%cvFc(mpg%cvFcP(iCv1,1))
+            vte = sqrt(pl%te(iCv1)/me)
+            if(switch%mdf_fhe.ne.0) then                                 !srv 21.03.09 {
+              srw%she0(iCv1,0) = srw%she0(iCv1,0) +
+     &          mpg%bcFcOr(mpg%bcCvP(ib,1)+ibc-1)*dv%fhePSch(iFc,1)
+            endif                                                        !srv 21.03.09 }
+            srw%she0(iCv1,1) = srw%she0(iCv1,1)+ENEPAR(IB,1)*
      &       max(0.0_R8,
-     &        floe_noc(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1,1))       !srv 28.10.02
-            she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),3)=
-     &       she0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),3)+ENEPAR(IB,2)*
-     &       vte*s0
-!     1       SY(BOTTOMIX(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),
-!     2          BOTTOMIY(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)))
-          ENDDO
+     &           mpg%bcFcOr(mpg%bcCvP(ib,1)+ibc-1)*dv%floe_noc(iFc,1))   !srv 28.10.02
+            srw%she0(iCv1,3) = srw%she0(iCv1,3)+ENEPAR(IB,2)*
+     &       vte*geo%fcS(iFc)
+          end do
         ELSE
           CALL XERRAB ('B2STBC -- BCENE=11, NOT AVAILABLE FOR W,E')
         ENDIF                                                         !srv 01.02.09 }
-#endif
 
 * -- BCENE=12 -- SHEATH CONDITIONS, EL ENERGY TRANSMISSION COEFFICIENT
 
@@ -4930,13 +4832,17 @@ cwdk    Todo: corrections for BCCON.ne.14
      1     BCCHAR(IB),boundary_location(ib)
           call xertst(enepar(ib,1).ne.0.0_R8,
      1     'faulty parameter enepar1')
+          iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
+          call xertst(mpg%cvOnClosedSurface(iCv),
+     .     'BCENE = 21 only applicable to core boundaries !')
         endif
-        IF (BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).EQ.'N'.or.BCCHAR(IB).EQ.'A')
+        IF (BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).EQ.'A')
      >   THEN
           teave = 0.0_R8
           neave = 0.0_R8
-          DO ibc = 1, mpg%bcCvP(ib,2)
-            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
+          iFt = steps_from_core(mpg, bc_type21_ref)
+          DO i = 1, mpg%ftCvP(iFt,2)
+            iCv = mpg%ftCv(mpg%ftCvP(iFt,1)+i-1)
             teave = teave + pl%te(iCv)*dv%ne(iCv)*geo%cvVol(iCv)
             neave = neave + dv%ne(iCv)*geo%cvVol(iCv)
           ENDDO
@@ -4952,7 +4858,8 @@ cwdk    Todo: corrections for BCCON.ne.14
             srw%she0(iCv1,1) =-VBIG*NE00*geo%fcS(iFc)
           ENDDO
         ELSE
-          CALL XERRAB ('B2STBC -- BCENE=21, NOT AVAILABLE FOR W,E')
+          CALL XERRAB
+     .     ('B2STBC -- BCENE=21, ONLY INTENDED FOR CORE BOUNDARIES')
         ENDIF
 
 * -- BCENE=22 -- RADIAL LEAKAGE CONDITION FOR THE ELECTRON TEMPERATURE   !srv 23.07.10 {
@@ -6483,8 +6390,6 @@ cxpb Careful here because of BC number clash
 * -- BCENI=21 -- from b2stbc_spb                                     !srv 01.02.09 {
 
       case (21)
-        call xerrab ('b2stbc_phys -- BCENI = 21 not adapted for WG')
-#ifdef WG_TODO
         if(ncall_b2stbc_phys.eq.0) then
           if (boundary_version.ge.'01.001.030' .and.
      &        boundary_version.lt.'02.000.000') then
@@ -6498,69 +6403,32 @@ cxpb Careful here because of BC number clash
      &     ENIPAR(IB,1),' and ENIPAR(IB,2) =', ENIPAR(IB,2),' on ',
      &     BCCHAR(IB),boundary_location(ib)
         endif
-        IF(BCCHAR(IB).EQ.'S') THEN
-          DO IX = 1, BC_LIST_SIZE(IB)
-            s0 = vol(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))/
-     &           hy1(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))
-            if(switch%mdf_fhi.ne.0) then                                    !srv 21.03.09 {
-              shi0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0) =
-     &         shi0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0) -
-     &         fhiPSch(topix(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),
-     &                 topiy(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),1,1)
-          endif                                                      !srv 21.03.09 }
+        IF(BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).EQ.'N'.or.
+     &     BCCHAR(IB).EQ.'A') THEN
+          DO ibc = 1, mpg%bcCvP(ib,2)
+            iCv1 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)
+            iCv2 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
+            iFc = mpg%cvFc(mpg%cvFcP(iCv1,1))
+            if(switch%mdf_fhi.ne.0) then                                 !srv 21.03.09 {
+              srw%shi0(iCv1,0) = srw%shi0(iCv1,0) +
+     &         mpg%bcFcOr(mpg%bcCvP(ib,1)+ibc-1)*dv%fhiPSch(iFc,1)
+            endif                                                        !srv 21.03.09 }
             do is = 0, ns-1
-              if(.not.is_neutral(is)) then                           !srv 19.03.09 {
-                t0 = na(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),is)
-                csb =
-     .           sqrt((rza(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),is)*
-     &                  te(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))+
-     &                  ti(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)))/
-     &               (am(is)*mp))
-                shi0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)=
-     &           shi0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)+ENIPAR(IB,2)*
-     &                            t0*csb*s0
-!     &                            t0*csb*SY(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))
+              if(.not.is_neutral(is)) then                               !srv 19.03.09 {
+                t0 = pl%na(iCv2,is)
+                csb = sqrt((rt%rza(iCv2,is)*pl%te(iCv2)+
+     &                      pl%ti(iCv2))/(am(is)*mp))
+                srw%shi0(iCv1,1) = srw%shi0(iCv1,1)+
+     &           ENIPAR(IB,2)*t0*csb*geo%fcS(iFc)
               endif
             enddo
-            SHI0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)=
-     &       SHI0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1) -
-     &       max(0.0_R8,-floi_noc(
-     &        topix(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),
-     &        topiy(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),1,1))         !srv 28.10.02
-          ENDDO
-        ELSEIF(BCCHAR(IB).EQ.'N') THEN
-          DO IX = 1, BC_LIST_SIZE(IB)
-            s0 = vol(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))/
-     &           hy1(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))
-            if(switch%mdf_fhi.ne.0) then                             !srv 21.03.09 {
-              shi0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0) =
-     &         shi0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),0) +
-     &         fhiPSch(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1,1)
-            endif                                                    !srv 21.03.09 }
-            do is = 0, ns-1
-              if(.not.is_neutral(is)) then                           !srv 19.03.09 }
-                t0 = na(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),is)
-                csb = sqrt((rza(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),is)*
-     &                       te(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB))+
-     &                       ti(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)))/
-     &                     (am(is)*mp))
-                shi0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)=
-     &           shi0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)+ENIPAR(IB,2)*
-     &          t0*csb*s0
-!     &          t0*csb*SY(BOTTOMIX(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)),
-!     &                    BOTTOMIY(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB)))
-              endif                                                  !srv 19.03.09 {
-            enddo
-            SHI0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)=
-     &       SHI0(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1)-
+            srw%shi0(iCv1,1) = srw%shi0(iCv1,1) -
      &       max(0.0_R8,
-     &        floi_noc(BC_LIST_X(IX,IB),BC_LIST_Y(IX,IB),1,1))       !srv 28.10.02
+     &           mpg%bcFcOr(mpg%bcCvP(ib,1)+ibc-1)*dv%floi_noc(iFc,1))   !srv 28.10.02
           ENDDO
         ELSE
           CALL XERRAB ('B2STBC -- BCENI=21, NOT AVAILABLE FOR W,E')
         ENDIF                                                        !srv 01.02.09 }
-#endif
-
 * -- BCENI=22 -- RADIAL LEAKAGE CONDITION FOR THE ION TEMPERATURE    !srv 23.07.10 {
 *                SPECIFIES A TEMPERATURE GRADIENT SUCH THAT THE DIFFUSIVE
 *                FLUX IS SET TO BE EQUIVALENT TO A LEAKAGE VELOCITY, IN
@@ -7214,8 +7082,8 @@ cwdk     * need to correct this BC for hybrid scheme
 
       subroutine b2stbc_phys_pot(ib)
       implicit none
-      integer ib, ib0, ibc, ibc0, ibw, is
-      integer iCv, iCv1, iCv2, iFc, iVx1, iVx2
+      integer i, ib, ib0, ibc, ibc0, ibw, is
+      integer iCv, iCv1, iCv2, iFc, iFt, iVx1, iVx2
       real (kind=R8) :: vte, vbnd, s1,
      .  fche, fchi, t0, t1, t2, t3, t4,
      .  neave, poave, totpar, totflux, wrk, seec, fchy_dia, fchy_inertia
@@ -8075,8 +7943,9 @@ c end of implementation
      &      BCCHAR(IB).EQ.'A') THEN
           poave = 0.0_R8
           neave = 0.0_R8
-          do ibc = 1, mpg%bcCvP(ib,2)
-            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
+          iFt = steps_from_core(mpg, bc_type21_ref)
+          do i = 1, mpg%ftCvP(iFt,2)
+            iCv = mpg%ftCv(mpg%ftCvP(iFt,1)+i-1)
             poave = poave + pl%po(iCv)*dv%ne(iCv)*geo%cvVol(iCv)
             neave = neave + dv%ne(iCv)*geo%cvVol(iCv)
           ENDDO
@@ -8084,11 +7953,12 @@ c end of implementation
           if (potpar(ib,2).gt.0.0_R8) t3 = potpar(ib,2)
           if (potpar(ib,2).le.0.0_R8) t3 = switch%b2stbc_bc_ref_te
           DO ibc = 1, mpg%bcCvP(ib,2)
-            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)
+            iCv1 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)
+            iCv2 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
             iFc = mpg%cvFc(mpg%cvFcP(iCv1,1))
-            srw%sch0(iCv,0) = VBIG*POTPAR(IB,1)*geo%fcS(iFc)*
-     .       ((1.0_R8-t3)+t3*pl%po(iCv)/poave)
-            srw%sch0(iCv,1) =-VBIG*geo%fcS(iFc)
+            srw%sch0(iCv1,0) = VBIG*POTPAR(IB,1)*geo%fcS(iFc)*
+     .       ((1.0_R8-t3)+t3*pl%po(iCv2)/poave)
+            srw%sch0(iCv1,1) =-VBIG*geo%fcS(iFc)
           ENDDO
         ELSE
           CALL XERRAB ('B2STBC -- BCPOT=21, NOT AVAILABLE FOR W,E')
