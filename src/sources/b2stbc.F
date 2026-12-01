@@ -44,7 +44,7 @@
       integer nCv, nFc, nVx, ns, ismain, ismain0
       type (switches), intent (in) :: switch
       type (geometry), intent (in) :: geo
-      type (mapping), intent (in) :: mpg
+      type (mapping), intent (inout) :: mpg
       type (B2Plasma), intent (inout) :: pl
       type (B2Derivatives), intent (inout) :: dv
       type (B2Rates), intent (in) :: rt
