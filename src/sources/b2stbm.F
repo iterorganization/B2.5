@@ -61,7 +61,7 @@
 *   ..local variables
       integer ia, is, is0, iCv, iFc, ireg
       real (kind=R8) :: t0, vthe, ua_tmp, dua
-      real (kind=R8) :: n0_tmp, nr_tmp, nt_tmp, p0_tmp, pr_tmp, r0_tmp,
+      real (kind=R8) :: n0_tmp, nt_tmp, p0_tmp, r0_tmp,
      *                  pe_tmp, re_tmp
       real (kind=R8) ::
      *  na_tot(nCv), na0(nCv,0:ns-1),
@@ -150,40 +150,31 @@ cxpb Must convert fluxes to flux densities
         if (is0.ne.0) then
           do iCv = 1, nCv
             n0_tmp = 0.0_R8
-            nr_tmp = 0.0_R8
             nt_tmp = 0.0_R8
             p0_tmp = 0.0_R8
             pe_tmp = 0.0_R8
-            pr_tmp = 0.0_R8
             r0_tmp = 0.0_R8
             re_tmp = 0.0_R8
             do ia = 1, nnatmi
               if (latmscl(ia).eq.is0) then
                 n0_tmp = n0_tmp + dab2(iCv,ia,1)
-!WG_TODO        nr_tmp = nr_tmp + dab2(ixr+1,iyr+1,ia,1)
                 nt_tmp = nt_tmp + dab2(iCv,ia,1)*
      .                            tab2(iCv,ia,1)
                 p0_tmp = p0_tmp + pfluxa(iCv,ia,1)
                 pe_tmp = pe_tmp + pefluxa(iCv,ia,1)
-!WG_TODO        pr_tmp = pr_tmp + pfluxa(ixr+1,iyr+1,ia,1)
                 r0_tmp = r0_tmp + rfluxa(iCv,ia,1)
                 re_tmp = re_tmp + refluxa(iCv,ia,1)
               end if
             end do
-            if (n0_tmp.gt.0.0_R8 .and.
-     .          nr_tmp.gt.0.0_R8) then
-              ua_tmp = (p0_tmp/n0_tmp+pr_tmp/nr_tmp)/2.0_R8
-            elseif (n0_tmp.gt.0.0_R8) then
+            if (n0_tmp.gt.0.0_R8) then
               ua_tmp = p0_tmp/n0_tmp
-            elseif (nr_tmp.gt.0.0_R8) then
-              ua_tmp = pr_tmp/nr_tmp
             else
               ua_tmp = 0.0_R8
             endif  
             na_tot(iCv) = na_tot(iCv) + n0_tmp
             na0(iCv,is) = pl%na(iCv,is) + n0_tmp
             ti0(iCv) = ti0(iCv) + nt_tmp
-            ua0(iCv,is) = (pl%ua(iCv,is)*pl%na(icV,is)+ua_tmp*n0_tmp)
+            ua0(iCv,is) = (pl%ua(iCv,is)*pl%na(iCv,is)+ua_tmp*n0_tmp)
      /                    /na0(iCv,is)
           end do
           do iFc = 1, nFc

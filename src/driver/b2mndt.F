@@ -377,7 +377,6 @@ ctmp.dpc
             end if
           end do
           b2qie(0) = sum(b2qie(1:mpg%nnreg(0)))
-#ifdef WG_TODO
           src_ni=0.0_R8
           src_ne=0.0_R8
           src_mo=0.0_R8
@@ -390,7 +389,6 @@ ctmp.dpc
           cor_mo=0.0_R8
           cor_ee=0.0_R8
           cor_ei=0.0_R8
-#endif
 *     ..compute source linearisation
           wrong_flow = .false.
           main_call = ntim.ne.0
