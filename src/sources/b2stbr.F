@@ -146,9 +146,6 @@
       integer ip
 #endif
       integer sput_src,
-#ifdef WG_TODO
-     1  coreregn2,
-#endif
      2  sput_chem_model, reflection_on, sputter_energy_on
       real (kind=R8) ::
 #ifdef WG_TODO
@@ -183,14 +180,8 @@
       intrinsic mod
 *   ..initialisation
       save sput_src,
-#ifdef WG_TODO
-     1     coreregn2,
-#endif
      5     sput_chem_model, reflection_on, sputter_energy_on
       data sput_src/1/,
-#ifdef WG_TODO
-     1     coreregn2/4/,
-#endif
      7     sput_chem_model/0/,
      8     reflection_on/1/, sputter_energy_on/1/
 
@@ -259,17 +250,6 @@
         call ipgeti ('b2stbr_sputter_energy_on', sputter_energy_on)
         if(switch%use_eirene.eq.0) switch%neutral_rescale=1.0_R8
         if(switch%use_eirene.eq.0) switch%neutral_sources_rescale=1.0_R8
-#ifdef WG_TODO
-        call xertst (cbirso.le.switch%b2stbr_coreregno.and.
-     1   switch%b2stbr_coreregno.le.cbirso+cbnrso-1,
-     2   'faulty internal parameter coreregno')
-        if (nncut.ge.2) then
-          call ipgeti ('b2stbc_coreregn2', coreregn2)
-          call xertst (cbirso.le.coreregn2.and.
-     1     coreregn2.le.cbirso+cbnrso-1,
-     2     'faulty internal parameter coreregn2')
-        endif
-#endif
         call ipgeti ('b2stbr_no_b2stbr_phys_call', no_b2stbr_phys_call)
       else
         if(neutrals_time_mod.gt.0.0_R8) then

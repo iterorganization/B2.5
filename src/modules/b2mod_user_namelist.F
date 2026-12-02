@@ -645,4 +645,34 @@ c*** Set default values according to current species list
       return
       end subroutine write_b2mod_user_namelist
 
+      integer function steps_from_core(m, nsteps)
+*     Returns the index of the flux tube reached by moving nsteps flux
+*     tubes outwards from the innermost flux tube along the OMP list.
+      implicit none
+      type (mapping), intent(in) :: m
+      integer, intent(in) :: nsteps
+      integer j, k, iFt, iFn
+
+      j = 1
+      iFt = m%cvFt(omp(1))
+      if (iFt.eq.0) then
+        j = 2
+        iFt = m%cvFt(omp(2))
+      end if
+      k = 0
+      do while (k.lt.nsteps .and. j.lt.nomp)
+        iFn = m%cvFt(omp(j+1))
+        if (iFn.ne.iFt.and.iFn.ne.0) then
+          k = k + 1
+          iFt = iFn
+        else
+          call xertst( iFn.ne.0, 'stepped outside grid?')
+        end if
+        j = j + 1
+      end do
+      call xertst(k.eq.nsteps, 'Ran out of OMP steps!')
+      steps_from_core = iFt
+      return
+      end function steps_from_core
+
       end module b2mod_user_namelist
