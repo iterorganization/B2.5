@@ -1100,6 +1100,14 @@
 				</description>
 			</switch>
 			<switch>
+				<name>b2sral_no_fluid_neutral_sources</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					If '1', sources to the fluid neutral species are zeroed out.
+				</description>
+			</switch>
+			<switch>
 				<name>b2mndr_rescale_neutrals</name>
 				<default>1.0</default>
 				<type>real</type>
@@ -3063,6 +3071,15 @@
 				</description>
 			</switch>
 			<switch>
+				<name>b2stbr_no_b2stbr_phys_call</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					If no_b2stbr_phys_call is not 0, then the code will skip the call to b2stbr_phys, i.e. not compute recycling sources.
+					Only to be used to reproduce SOLPS4 code behaviour for coupled runs.
+				</description>
+			</switch>
+			<switch>
 				<name>b2mndr_atomic_physics_rescale</name>
 				<default>0</default>
 				<type>integer</type>
@@ -3995,17 +4012,21 @@
 					The averaged plasma state is saved as a separate occurrence of the edge_profiles and edge_sources IDSs.
 				</description>
 			</switch>
-			<switch>
-				<name>b2wdat_iout</name>
-				<default>0</default>
-				<type>integer</type>
+			<switchgroup>
+				<name>b2._iout</name>
 				<description>
+					The b2*_iout switches, when non-zero, activate output in ASCII table files (found after the run in the output/ directory), containing various variables in use in the routine. Often superseded by b2wdat_iout.eq.4.
+					A dedicated routine, b2wdat, allows for output at the end of a B2.5 iteration.
 					If iout.eq.1, a large set of *.dat output files will be produced containing the values of a variety of code quantities, evaluated at the end of the B2.5 iteration.
 					If iout.eq.4, an even larger set of output files will be produced, for the purposes of a full run analysis, evaluated in the individual routines where the quantities are used.
-					For even more detailed debugging analysis, one should instead use "procedure_name"_iout.eq.1.
 					The files and their content are fully described in the Output_description.pdf file in the $SOLPSTOP/doc directory and Appendix G of the SOLPS-ITER manual.
 				</description>
-			</switch>
+				<switch>
+					<name>b2wdat_iout</name>
+					<default>0</default>
+					<type>integer</type>
+				</switch>
+			</switchgroup>
 			<switch>
 				<name>b2news_iout_iter_po</name>
 				<default>0</default>
@@ -4187,6 +4208,15 @@
 				<type>integer</type>
 				<description>
 					Output flag for the first_flight model. If output.ge.1, the files start, end, and fort.88 are created, which contain information about the chords used in the model.
+				</description>
+			</switch>
+			<switch>
+				<name>b2stbr_out_tfiles</name>
+				<default>1</default>
+				<type>integer</type>
+				<description>
+					Output flag for the sputtering model in b2stbr. If out_tfiles.ge.1, total sputtering tallies for the various processes are printed out in the log file.
+					Only meaningful for fluid neutral runs.
 				</description>
 			</switch>
 			<switch>
@@ -4901,10 +4931,10 @@
 				</description>
 			</switch>
 			<switchgroup>
-				<name>b2tfh._*hybr*</name>
+				<name>b2tf._*hybr*</name>
 				<description>
 					Switches to toggle between the standard 5.0 hybrid scheme (no_hybr.eq.0) and the old 4.0 upwind scheme (no_hybr.eq.1).
-					These apply separately to the electron heat, ion heat and particle conservation equations.
+					These apply separately to the electron heat, ion heat, and particle conservation equations.
 					If hybr2.ne.0, then a mixed scheme is used where only the conductivity is computed according to the 4.0 scheme.
 					Obsolete. Not available for WG. Replaced by the 'discr_meth' switches.
 				</description>
@@ -5026,6 +5056,24 @@
 				<type>real</type>
 				<description>
 					Paremeter needed for iluter matrix solver.
+				</description>
+			</switch>
+			<switch>
+				<name>b2swtest</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					If b2swtest.eq.1, the matrix solver is re-initialized every time.
+					Used to reproduce SOLPS4 code behaviour.
+				</description>
+			</switch>
+			<switch>
+				<name>eirene_stab_corr</name>
+				<default>1</default>
+				<type>integer</type>
+				<description>
+					If stab_corr.eq.1, a correction is applied to the Eirene energy sources, when converting from total to internal energy sources for B2.5.
+					See Section B.4.3 of the Manual for a derivation.
 				</description>
 			</switch>
 			<switch>
@@ -5292,6 +5340,15 @@
 				<type>integer</type>
 				<description>
 					Prohibited switch. As of v3.2.0, there are no faces between guard cells anymore.
+				</description>
+			</switch>
+			<switch>
+				<name>b2tqce_style_guard_cells</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					If style_guard_cells.eq.0 (default), electron classical transport coefficients in the guard cells are computed using the local plasma parameters.
+					If style_guard_cells.ne.0, the electron classical transport coefficients are copied over from the neighbouring real cells.
 				</description>
 			</switch>
 			<switchgroup>
@@ -5756,7 +5813,7 @@
 				</description>
 			</switch>
 			<switchgroup>
-				<name>b2npht_pcm*</name>
+				<name>b2npht_pcm.</name>
 				<description>
 					Specifies multipliers to Rhie-Chow corrections from heat equations.
 					Not used (and default set to zero) if running in time-dependent mode (b2mndt_style.eq.2).
