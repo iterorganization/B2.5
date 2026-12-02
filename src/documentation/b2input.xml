@@ -1056,6 +1056,14 @@
 				</description>
 			</switch>
 			<switch>
+				<name>b2sral_no_fluid_neutral_sources</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					If '1', sources to the fluid neutral species are zeroed out.
+				</description>
+			</switch>
+			<switch>
 				<name>b2mndr_rescale_neutrals</name>
 				<default>1.0</default>
 				<type>real</type>
@@ -2224,6 +2232,105 @@
 					<default>5.0e4</default>
 					<type>real</type>
 				</switch>
+				<switch>
+					<name>b2tqna_itype</name>
+					<default>0</default>
+					<type>integer</type>
+					<description>
+					  Selects the shape of the profile when using the user_tranport.eq.6 option.
+					  See code for details.
+					</description>
+				</switch>
+				<switch>
+					<name>b2tqna_alfa*</name>
+					<default>0.0</default>
+					<type>real</type>
+					<description>
+					  Particle diffusivity coefficient values used to specify the profile when using the user_tranport.eq.6 option.
+					  See comments in set_transport_srv routine for details.
+					</description>
+				</switch>
+				<switch>
+					<name>b2tqna_te_alfa*</name>
+					<default>0.0</default>
+					<type>real</type>
+					<description>
+					  Electron heat diffusivity coefficient values used to specify the profile when using the user_tranport.eq.6 option.
+					  See comments in set_transport_srv routine for details.
+					</description>
+				</switch>
+				<switch>
+					<name>b2tqna_ti_alfa*</name>
+					<default>0.0</default>
+					<type>real</type>
+					<description>
+					  Ion heat diffusivity coefficient values used to specify the profile when using the user_tranport.eq.6 option.
+					  See comments in set_transport_srv routine for details.
+					</description>
+				</switch>
+				<switch>
+					<name>b2tqna_vs_alfa*</name>
+					<default>0.0</default>
+					<type>real</type>
+					<description>
+					  Viscosity coefficient values used to specify the profile when using the user_tranport.eq.6 option.
+					  See comments in set_transport_srv routine for details.
+					</description>
+				</switch>
+				<switch>
+					<name>b2tqna_vl_alfa*</name>
+					<default>0.0</default>
+					<type>real</type>
+					<description>
+					  Radial pinch velocity values used to specify the profile when using the user_tranport.eq.6 option.
+					  See comments in set_transport_srv routine for details.
+					</description>
+				</switch>
+				<switch>
+					<name>b2tqna_delta*</name>
+					<default>0.0</default>
+					<type>real</type>
+					<description>
+					  Radial locations used to specify the particle diffusivity transport coefficient profile when using the user_tranport.eq.6 option.
+					  See comments in set_transport_srv routine for details.
+					</description>
+				</switch>
+				<switch>
+					<name>b2tqna_te_delta*</name>
+					<default>0.0</default>
+					<type>real</type>
+					<description>
+					  Radial locations used to specify the electron heat diffusivity transport coefficient profile when using the user_tranport.eq.6 option.
+					  See comments in set_transport_srv routine for details.
+					</description>
+				</switch>
+				<switch>
+					<name>b2tqna_ti_delta*</name>
+					<default>0.0</default>
+					<type>real</type>
+					<description>
+					  Radial locations used to specify the ion heat diffusivity transport coefficient profile when using the user_tranport.eq.6 option.
+					  See comments in set_transport_srv routine for details.
+					</description>
+				</switch>
+				<switch>
+					<name>b2tqna_vs_delta*</name>
+					<default>0.0</default>
+					<type>real</type>
+					<description>
+					  Radial locations used to specify the viscosity coefficient profile when using the user_tranport.eq.6 option.
+					  See comments in set_transport_srv routine for details.
+					</description>
+				</switch>
+				<switch>
+					<name>b2tqna_vl_delta*</name>
+					<default>0.0</default>
+					<type>real</type>
+					<description>
+					  Radial locations used to specify the radial pinch velocity profile when using the user_tranport.eq.6 option.
+					  See comments in set_transport_srv routine for details.
+					</description>
+				</switch>
 			</switchgroup>
 			<switchgroup>
 				<name>b2tqna_m*</name>
@@ -2723,6 +2830,14 @@
 				</description>
 			</switch>
 			<switch>
+				<name>b2trno_hcimx_flag</name>
+				<default>1</default>
+				<type>integer</type>
+				<description>
+					If '1', apply the flux limit to the neutrals contribution to the ion heat diffusivity.
+				</description>
+			</switch>
+			<switch>
 				<name>b2treq_phm0</name>
 				<default>1.0</default>
 				<type>real</type>
@@ -2864,6 +2979,15 @@
 				<description>
 					If eirene_sheath_pot.eq.1, the sheath potential drop as computed by B2.5 (i.e. including effects of parallel currents, secondary electron emission, etc.) is passed to EIRENE to compute ion acceleration in the sheath.
 					If eirene_sheath_pot.eq.0, the sheath potential drop is	recomputed by EIRENE, usually assuming zero current and secondary electron emission.
+				</description>
+			</switch>
+			<switch>
+				<name>b2stbr_no_b2stbr_phys_call</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					If no_b2stbr_phys_call is not 0, then the code will skip the call to b2stbr_phys, i.e. not compute recycling sources.
+					Only to be used to reproduce SOLPS4 code behaviour for coupled runs.
 				</description>
 			</switch>
 			<switch>
@@ -3194,19 +3318,23 @@
 					The averaged plasma state is saved as a separate occurrence of the edge_profiles and edge_sources IDSs.
 				</description>
 			</switch>
-			<switch>
-				<name>b2wdat_iout</name>
-				<default>0</default>
-				<type>integer</type>
+			<switchgroup>
+				<name>b2._iout</name>
 				<description>
-					If iout.eq.1, a large set of *.dat output files will be produced containing the values of a variety of code quantities, evaluated at the end of the B2.5 iteration.
-					If iout.eq.2, one gets a set of profiles at the midplane and the targets.
-					If iout.eq.3, one gets a set of files providing the principal code variables.
-					If iout.eq.4, an even larger set of output files will be produced, for the purposes of a full run analysis, evaluated in the individual routines where the quantities are used.
-					For even more detailed debugging analysis, one should instead use "procedure_name"_iout.eq.1.
+					The b2*_iout switches, when non-zero, activate output in ASCII table files (found after the run in the output/ directory), containing various variables in use in the routine. Often superseded by b2wdat_iout.eq.4.
+					A dedicated routine, b2wdat, allows for output at the end of a B2.5 iteration.
+					If b2wdat_iout.eq.1, a large set of *.dat output files will be produced containing the values of a variety of code quantities, evaluated at the end of the B2.5 iteration.
+					If b2wdat_iout.eq.2, one gets a set of profiles at the midplane and the targets.
+					If b2wdat_iout.eq.3, one gets a set of files providing the principal code variables.
+					If b2wdat_iout.eq.4, an even larger set of output files will be produced, for the purposes of a full run analysis, evaluated in the individual routines where the quantities are used.
 					The files and their content are fully described in the Output_description.pdf file in the $SOLPSTOP/doc directory and Appendix G of the SOLPS-ITER manual.
 				</description>
-			</switch>
+				<switch>
+					<name>b2wdat_iout</name>
+					<default>0</default>
+					<type>integer</type>
+				</switch>
+			</switchgroup>
 			<switch>
 				<name>get_residuals</name>
 				<default>0</default>
@@ -3394,6 +3522,15 @@
 				<type>integer</type>
 				<description>
 					Output flag for the first_flight model. If output.ge.1, the files start, end, and fort.88 are created, which contain information about the chords used in the model.
+				</description>
+			</switch>
+			<switch>
+				<name>b2stbr_out_tfiles</name>
+				<default>1</default>
+				<type>integer</type>
+				<description>
+					Output flag for the sputtering model in b2stbr. If out_tfiles.ge.1, total sputtering tallies for the various processes are printed out in the log file.
+					Only meaningful for fluid neutral runs.
 				</description>
 			</switch>
 			<switch>
@@ -3854,6 +3991,15 @@
 				</description>
 			</switch>
 			<switch>
+				<name>b2stbc_fix_sx_in_fhe_sheath</name>
+				<default>1</default>
+				<type>integer</type>
+				<description>
+					If fix_sx_in_fhe_sheath.eq.0, then the wrong (second) implementation of the FCH contribution to FHE used, if fix_fch_in_fhe_sheath.eq.1;
+					If fix_sx_in_fhe_sheath.eq.1, then the correct implementation of the FCH contribution to FHE used;
+				</description>
+			</switch>
+			<switch>
 				<name>b2stbr_potential_at_guard_cell</name>
 				<default>1</default>
 				<type>integer</type>
@@ -3902,10 +4048,10 @@
 				</description>
 			</switch>
 			<switchgroup>
-				<name>b2tfh._*hybr*</name>
+				<name>b2tf._*hybr*</name>
 				<description>
 					Switches to toggle between the standard 5.0 hybrid scheme (no_hybr.eq.0) and the old 4.0 upwind scheme (no_hybr.eq.1).
-					These apply separately to the electron heat, ion heat and particle conservation equations.
+					These apply separately to the electron heat, ion heat, and particle conservation equations.
 					If hybr2.ne.0, then a mixed scheme is used where only the conductivity is computed according to the 4.0 scheme.
 				</description>
 				<switch>
@@ -3946,6 +4092,43 @@
 				</switch>
 				<switch>
 					<name>b2tfhi_upwind</name>
+					<default>0</default>
+					<type>integer</type>
+				</switch>
+			</switchgroup>
+			<switchgroup>
+				<name>b2tf._no_Ptncr_*</name>
+				<description>
+					Switches to toggle between the standard 5.0 hybrid scheme (no_hybr.eq.0) and the old 4.0 upwind scheme (no_hybr.eq.1) for the conduction terms.
+					These apply separately to the electron heat, ion heat, and particle conservation equations.
+				</description>
+				<switch>
+					<name>b2tfnb_no_Ptncr_x</name>
+					<default>0</default>
+					<type>integer</type>
+				</switch>
+				<switch>
+					<name>b2tfnb_no_Ptncr_y</name>
+					<default>0</default>
+					<type>integer</type>
+				</switch>
+				<switch>
+					<name>b2tfhe_no_Ptncr_x</name>
+					<default>0</default>
+					<type>integer</type>
+				</switch>
+				<switch>
+					<name>b2tfhe_no_Ptncr_y</name>
+					<default>0</default>
+					<type>integer</type>
+				</switch>
+				<switch>
+					<name>b2tfhi_no_Ptncr_x</name>
+					<default>0</default>
+					<type>integer</type>
+				</switch>
+				<switch>
+					<name>b2tfhi_no_Ptncr_y</name>
 					<default>0</default>
 					<type>integer</type>
 				</switch>
@@ -4110,6 +4293,24 @@
 				</switch>
 			</switchgroup>
 			<switch>
+				<name>b2swtest</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					If b2swtest.eq.1, the matrix solver is re-initialized every time.
+					Used to reproduce SOLPS4 code behaviour.
+				</description>
+			</switch>
+			<switch>
+				<name>eirene_stab_corr</name>
+				<default>1</default>
+				<type>integer</type>
+				<description>
+					If stab_corr.eq.1, a correction is applied to the Eirene energy sources, when converting from total to internal energy sources for B2.5.
+					See Section B.4.3 of the Manual for a derivation.
+				</description>
+			</switch>
+			<switch>
 				<name>b2stbc_fchy_dia</name>
 				<default>0.0</default>
 				<type>real</type>
@@ -4127,6 +4328,15 @@
 				<description>
 					If fchy_dia_coreonly.eq.1, the neoclassical current and diamagnetic heat flux convective boundary conditions are only applied on the core boundary.
 					If fchy_dia_coreonly.eq.0, those are applied to all boundaries, including PFR, North SOL edge and diverted island center boundary.
+				</description>
+			</switch>
+			<switch>
+				<name>b2stbc_iform_corr_dia</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					If iform_corr_dia.eq.1, the diamagnetic current correction applied in the BCMOM=14 boundary condition uses the local parallel plasma velocity.
+					If iform_corr_dia.eq.0 (default), the diamagnetic current correction applied in the BCMOM=14 boundary condition uses the flux surface-averaged parallel plasma velocity along the core boundary.
 				</description>
 			</switch>
 			<switch>
@@ -4156,6 +4366,15 @@
 					If integral_current.gt.0, corrects current sources so that there be no surface current at the North and South edges of the edge plasma.
 					The value of integral_current multiplies the correction term added to the current source.
 					This setting is incompatible with the normal use of diamagnetic drift terms (facdrift.gt.0.0 .and. b2stbc_fchy_dia.ne.0.0) or neoclassical boundary conditions (b2stbc_neoclassical.gt.0.0).
+				</description>
+			</switch>
+			<switch>
+				<name>b2stbc_average_pr</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					If average_pr.gt.0, the core boundary flux surface-average plasma pressure is computed using both values for the guard cells and the internal cells.
+					If average_pr.eq.0 (default), the average core boundary plasma pressure is computed using the guard cells values only.
 				</description>
 			</switch>
 			<switch>
@@ -4297,6 +4516,15 @@
 					If guard_flows.eq.0, flows between neighbouring guard cells are blocked. The blocking fully applies only if b2mndt_style.eq.0. Otherwise, use of b2news_l_fbound should be favoured.
 					If guard_flows.eq.1, flows between neighbouring guard cells are kept.
 					If guard_flows.eq.2, particle flows between neighbouring guard cells are blocked for the density equations and the incorrect corner values are replaced by interpolated values. Time derivative sources in guard cells are turned off. It is recommended 2.
+				</description>
+			</switch>
+			<switch>
+				<name>b2tqce_style_guard_cells</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					If style_guard_cells.eq.0 (default), electron classical transport coefficients in the guard cells are computed using the local plasma parameters.
+					If style_guard_cells.ne.0, the electron classical transport coefficients are copied over from the neighbouring real cells.
 				</description>
 			</switch>
 			<switchgroup>
@@ -4655,7 +4883,7 @@
 				</switch>
 			</switchgroup>
 			<switchgroup>
-				<name>b2npco_pcm.</name>
+				<name>b2npc._pcm.</name>
 				<description>
 					pcm0 specifies an additional under-relaxation factor that is applied to the velocity correction. It is required that 0.le.pcm0.and.0.le.pcm1.
 					Not used if running in time-dependent mode (b2mndt_style.eq.2).
@@ -4670,6 +4898,26 @@
 					<default>1.0</default>
 					<type>real</type>
 				</switch>
+				<switch>
+					<name>b2npc9_pcm0</name>
+					<default>1.0</default>
+					<type>real</type>
+				</switch>
+				<switch>
+					<name>b2npc9_pcm1</name>
+					<default>1.0</default>
+					<type>real</type>
+				</switch>
+				<switch>
+					<name>b2npc11_pcm0</name>
+					<default>1.0</default>
+					<type>real</type>
+				</switch>
+				<switch>
+					<name>b2npc11_pcm1</name>
+					<default>1.0</default>
+					<type>real</type>
+				</switch>
 			</switchgroup>
 			<switch>
 				<name>b2npco_rxg</name>
@@ -4681,7 +4929,7 @@
 				</description>
 			</switch>
 			<switchgroup>
-				<name>b2npht_pcm*</name>
+				<name>b2nph._pcm.</name>
 				<description>
 					pcm0 specifies an additional under-relaxation factor that is applied to the temperature correction.
 					It is required that 0.le.pcm0.and.0.le.pcm1.
@@ -4697,16 +4945,34 @@
 					<default>1.0</default>
 					<type>real</type>
 				</switch>
+				<switch>
+					<name>b2nph9_pcm0</name>
+					<default>1.0</default>
+					<type>real</type>
+				</switch>
+				<switch>
+					<name>b2nph9_pcm1</name>
+					<default>1.0</default>
+					<type>real</type>
+				</switch>
 			</switchgroup>
-			<switch>
-				<name>b2npht_rxg</name>
-				<default>1.0</default>
-				<type>real</type>
+			<switchgroup>
+				<name>b2nph*_rxg</name>
 				<description>
 					rxg specifies a special under-relaxation parameter. A term of the form "abs(residual)/rxg" is added to the diagonal of the matrix of the correction equation, with the effect of limiting the computed correction. rxg is dimensionless and of order unity; smaller values of rxg imply stronger damping.
 					Not used if running in time-dependent mode (b2mndt_style.eq.2).
 				</description>
-			</switch>
+				<switch>
+				  <name>b2npht_rxg</name>
+				  <default>1.0</default>
+				  <type>real</type>
+				</switch>
+				<switch>
+				  <name>b2nph9_rxg</name>
+				  <default>1.0</default>
+				  <type>real</type>
+				</switch>
+			</switchgroup>
 			<switchgroup>
 				<name>b2nph*</name>
 				<description>
@@ -5150,6 +5416,7 @@
 				<type>real</type>
 				<description>
 					Multiplier to the Rhie and Chow upwind correction.
+					Replaces b2tfnb_xfrhiehz from older code versions.
 				</description>
 			</switch>
 			<switch>
