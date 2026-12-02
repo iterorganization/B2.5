@@ -118,7 +118,7 @@ c
           u=u+state%srw%rqrad(iCv,is)+state%srw%rqbrm(iCv,is)
         end do
         do is=1,natmi
-          u=u-eneutrad(iCv,is,0)
+          u=u-eneutrad(iCv,is,0)-eplsrad(iCv,is,0)
         end do
         do is=1,nmoli
           u=u-emolrad(iCv,is,0)
@@ -207,6 +207,7 @@ c*** Calculate the radiation load split by impurity species from B2
             do iatm=1,natmi !{
               if (latmscl(iatm).eq.j)
      >         ssrcm(iCv)=ssrcm(iCv)-eneutrad(iCv,iatm,0)
+     >                            -eplsrad(iCv,iatm,0)
             end do !}
             do imol=1,nmoli !{
               iatm = lmolscl(imol)

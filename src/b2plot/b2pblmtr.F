@@ -138,7 +138,7 @@ c
         end do !}
         do is=1,natmi !{
           i=latmscl(is)
-          hlp_rad(i)=hlp_rad(i)-eneutrad(iCv,is,0)
+          hlp_rad(i)=hlp_rad(i)-eneutrad(iCv,is,0)-eplsrad(iCv,is,0)
           i=eb2atcr(is)
           hlp_ni(i)=hlp_ni(i)+dab2(iCv,is,1)
         end do !}

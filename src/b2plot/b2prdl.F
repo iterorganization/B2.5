@@ -45,7 +45,7 @@ c
         end do
 #ifdef B25_EIRENE
         do is=1,natmi
-          u=u-eneutrad(iCv,is,0)
+          u=u-eneutrad(iCv,is,0)-eplsrad(iCv,is,0)
         end do
         do is=1,nmoli
           u=u-emolrad(iCv,is,0)

@@ -2509,6 +2509,17 @@ c
             mach(:,0:nz-1)=0.0_R8
             call copy(mach,1.0_R8,nz,textbl)
           endif
+        case ('plsrad')
+          description='Power loss due to recombination (W)'
+          if (natmi.gt.0) then
+            nz=natmi
+            mach(:,0:nz-1)=eplsrad(:,1:nz,0)
+            call copy(mach,-1.0_R8,nz,textan)
+          else
+            nz=1
+            mach(:,0:nz-1)=0.0_R8
+            call copy(mach,1.0_R8,nz,textbl)
+          endif
         case ('rqae')
           description='Electron cooling rate (W) [rqahe]'
           nz=ns

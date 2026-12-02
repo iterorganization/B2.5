@@ -1534,6 +1534,16 @@
      > then
 !! look for the inactive X-point as the one closest in psi-space to the
 !! active X-point for DDN cases
+        write(*,*) 'mpg%iactive = ',mpg%iactive
+        write(*,*) 'mpg.iactive = ', mpg%iactive
+        write(*,*) 'mpg%iinactive = ', mpg%iinactive
+        write(*,*) 'mpg%nXpt = ', mpg%nXpt
+        write(*,*) 'mpg%Xpt(mpg%iactive) = ', mpg%Xpt(mpg%iactive)
+        write(*,*) 'mpg%vxFs(mpg%Xpt(mpg%iactive)) = ', 
+     &                              mpg%vxFs(mpg%Xpt(mpg%iactive))
+        write(*,*) 'gm%fsPsi(mpg%vxFs(mpg%Xpt(mpg%iactive))) = ', 
+     &                   gm%fsPsi(mpg%vxFs(mpg%Xpt(mpg%iactive)))
+
         psi_active = gm%fsPsi(mpg%vxFs(mpg%Xpt(mpg%iactive)))
         j = 0
         do i = 1, mpg%nXpt

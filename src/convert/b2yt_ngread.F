@@ -97,6 +97,7 @@ c
       real (kind=R8), allocatable :: eneutrad1(:,:,:)
       real (kind=R8), allocatable :: emolrad1(:,:,:)
       real (kind=R8), allocatable :: eionrad1(:,:,:)
+      real (kind=R8), allocatable :: eplsrad1(:,:,:)
       real (kind=R8), allocatable :: wldna1res(:,:), wldnm1res(:,:)
       real (kind=R8), allocatable :: ewlda1res(:,:), ewldm1res(:,:)
       real (kind=R8), allocatable :: ewldea1res(:,:), ewldem1res(:,:)
@@ -175,7 +176,7 @@ C
       else if (streql(solps_version,'5.1')) then
         jvftnew = min(jvft44_in,20130210)
       else
-        jvftnew = max(jvft44_in,20260128)
+        jvftnew = max(jvft44_in,20261124)
       endif
       WRITE(45,'(I4,2X,I4,2X,I8,2X,a40)') nx1,ny1,jvftnew,get_Eir_hash()
       if(jvft44_in.lt.20240311) then
@@ -1351,6 +1352,33 @@ cank
           end if
         end if
 
+        if (jvft44_in .ge. 20261124) then
+          do is = 1, natmi
+            call gfsub2(44,ndx,ndy,nnx,nny,eplsrad(:,:,is,0))
+          end do
+          if (natm1.gt.0) then
+            allocate(eatmrad1(0:nx1+1,0:ny1+1,natm1))
+            do is = 1, natmi
+              if (iatm1(is).ne.0) then
+                field(0:nx+1,0:ny+1) = eplsrad(0:nx+1,0:ny+1,is,0)
+                call b2xtvc(nx, ny, nx1, ny1,
+     &           field, eplsrad1(0,0,iatm1(is)),
+     &           nncutmax, non_commensurate, flip,
+     &           nnreg, nncut, periodic_bc,
+     &           jsep, jsep1, region, region1,
+     &           leftcut, leftcut1, rightcut, rightcut1,
+     &           bottomcut, bottomcut1, topcut, topcut1,
+     &           wrk0)
+              end if
+            end do
+            call write_title(45,'eplsrad',n2*natm1)
+            call eirene_neutr(45,nx1,ny1,natm1,eplsrad1,
+     .                           nx1,ny1,natm1,1,1)
+            deallocate(eplsrad1)
+          end if
+        end if
+
+
 !! FIXME: When changing grid size, NCL may vary and thus arrays below need re-mapping
         if(jvft44_in .ge. 20080706) then
           call read_title(44)
@@ -1797,6 +1825,31 @@ cank
             call eirene_neutr(45,nx1,ny1,nion1,eionrad1,
      .                           nx1,ny1,nion1,1,1)
             deallocate(eionrad1)
+          end if
+        end if
+        if(jvft44_in.ge.20261124) then
+          do is = 1, natmi
+            call gfsub2(44,ndx,ndy,nnx,nny,eplsrad(:,:,is,0))
+          end do
+          if (natm1.gt.0) then
+            allocate(eplsrad1(0:nx1+1,0:ny1+1,natm1))
+            do is = 1, natmi
+              if (iatm1(is).ne.0) then
+                field(0:nx+1,0:ny+1) = eplsrad(0:nx+1,0:ny+1,is,0)
+                call b2xtvc(nx, ny, nx1, ny1,
+     &           field, eplsrad1(0,0,iatm1(is)),
+     &           nncutmax, non_commensurate, flip,
+     &           nnreg, nncut, periodic_bc,
+     &           jsep, jsep1, region, region1,
+     &           leftcut, leftcut1, rightcut, rightcut1,
+     &           bottomcut, bottomcut1, topcut, topcut1,
+     &           wrk0)
+              end if
+            end do
+            call write_title(45,'eplsrad',n2*natm1)
+            call eirene_neutr(45,nx1,ny1,natm1,eplsrad1,
+     .                           nx1,ny1,natm1,1,1)
+            deallocate(eatmrad1)
           end if
         end if
       end if
