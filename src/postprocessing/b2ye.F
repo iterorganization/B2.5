@@ -88,22 +88,21 @@
       call find_file('b2batch.nc',ex)
       if (.not. ex) then
         call find_file('b2time.nc',ex)
-        if (.not. ex) then
-          write(*,*) ' b2ye failed because no b2batch.nc or b2time.nc',
-     .               ' files were available'
-          goto 999
-        endif
+        call xertst(ex,' b2ye failed because neither b2batch.nc'//
+     .                 ' nor b2time.nc files were available')
         iret = nf_open('b2time.nc',NF_NOWRITE,ncid)
+        call check_cdf_status(iret)
+        call xertst(iret.eq.NF_NOERR, ' b2ye: cannot open b2time.nc')
         iret = nf_inq_varid(ncid,'batchsa',varid)
-        if (varid.le.0) then
-          write(*,*) ' b2ye failed because averaged quantities are',
-     .               ' not present in b2batch.nc'
-          goto 999
-        endif
+        call check_cdf_status(iret)
+        call xertst(iret.eq.NF_NOERR,' b2ye failed because averaged'//
+     .               ' quantities are not present in b2time.nc')
         write(*,*) ' reading batch averages from b2time.nc'
       else
         write(*,*) ' reading batch averages from b2batch.nc'
         iret = nf_open('b2batch.nc',NF_NOWRITE,ncid)
+        call check_cdf_status(iret)
+        call xertst(iret.eq.NF_NOERR,' b2ye: cannot open b2batch.nc')
       endif
 
       imap(1)=1
@@ -436,5 +435,5 @@
       write(*,*) 'b2ye failed because compiled with NO_CDF option'
 #endif
 
-  999 stop 'b2ye'
+      stop 'b2ye'
       end program b2ye
