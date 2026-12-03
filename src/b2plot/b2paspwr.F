@@ -43,7 +43,8 @@ c
      ,  (hlp_rdfr,equ_hlp(1,7)),    (hlp_rad_tot,equ_hlp(1,8)),
      ,  (hlp_area_t,equ_hlp(1,9))
       logical ex,not_default
-      character hlp_fn*24,hlp_c(2),hlp_u,hlp_frm*256,hlp_frh*256,
+      character hlp_fn*256,hlp_c(2),hlp_u,hlp_frm*256,
+     ,  hlp_frh*256,
      ,  hlp_hdr(m_hlp)*4,hlp_hda(m_hlpa)*4,hlp_inp*8
       data hlp_fn / 'spec_pwr.dat' /
       data hlp_c / 'i', 'o' /
