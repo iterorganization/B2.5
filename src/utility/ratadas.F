@@ -1,6 +1,6 @@
 c     -------------------------------------------------------------------------
 c     subroutine ratadas(nput,nc,rtt,rtnt,rtn,rtnn,
-c                        rtsa,rtra,rtqa,rtcx,rtrd,rtbr,rtzz,rtz2,rtpt,rtpi,
+c                        rtsa,rtra,rtqa,rtqr,rtcx,rtrd,rtbr,rtzz,rtz2,rtpt,rtpi,
 c                        iyear,fix_recomb,zmax_recomb,ncnct,izpmin,izpmax)
 c     -------------------------------------------------------------------------
 c     INPUT: integer nput:     unit number for b2ar.prt output
@@ -14,7 +14,9 @@ c            integer zmax_recomb apply fix only to zn up to zmax_recomb
 c     OUTPUT: real*8 rtsa(0:rtnt,0:rtnn,0:nc): ionisation r.c. in m**3/s
 c             real (kind=R8) :: rtra(0:rtnt,0:rtnn,0:nc): recombination r.c. in m**3/s
 c             real (kind=R8) :: rtqa(0:rtnt,0:rtnn,0:nc): electron heat loss r.c.
-c                                            in eV*m**3/s
+c                                            associated with ionization in eV*m**3/s
+c             real (kind=R8) :: rtqr(0:rtnt,0:rtnn,0:nc): electron heat loss r.c.
+c                                            associated with recombination in eV*m**3/s
 c             real (kind=R8) :: rtcx(0:rtnt,0:rtnn,0:nc): charge exchange r.c. in m**3/s
 c             real (kind=R8) :: rtrd(0:rtnt,0:rtnn,0:nc): line radiation r.c.
 c                                            in eV*m**3/s
@@ -38,7 +40,7 @@ c     970826 bhs
 c     -------------------------------------------------------------------------
 
       subroutine ratadas(nput,nc,rtt,rtnt,rtn,rtnn,
-     &                   rtsa,rtra,rtqa,rtcx,rtrd,rtbr,
+     &                   rtsa,rtra,rtqa,rtqr,rtcx,rtrd,rtbr,
      &                   rtzz,rtz2,rtpt,rtpi,
      &                   iyear,fix_recomb,zmax_recomb,
      &                   ncnct,izpmin,izpmax)
@@ -66,6 +68,8 @@ c     OUTPUT:
      *   rtra(0:rtnt,0:rtnn,0:nc)
       real (kind=R8) ::
      *   rtqa(0:rtnt,0:rtnn,0:nc)
+      real (kind=R8) ::
+     *   rtqr(0:rtnt,0:rtnn,0:nc)
       real (kind=R8) ::
      *   rtcx(0:rtnt,0:rtnn,0:nc)
       real (kind=R8) ::
@@ -192,6 +196,7 @@ c     ionisation potentials
       rtsa=0.0_R8
       rtra=0.0_R8
       rtqa=0.0_R8
+      rtqr=0.0_R8
       rtcx=0.0_R8
       rtrd=0.0_R8
       rtbr=0.0_R8
@@ -1034,9 +1039,10 @@ c     filling rtra(recombination)
           enddo
         enddo
       enddo
-c     filling rtqa(electron heat loss), rtrd(line radiation) and rtbr(bremsstrahlung)
-      write(*,*) 'rtqa,rtrd,rtbr'
-      write(nput,*) 'rtqa,rtrd,rtbr'
+c     filling rtqa(electron heat bound to ground state), rtqr(electron heat loss bound to continuum),
+c     rtrd(line radiation) and rtbr(bremsstrahlung)
+      write(*,*) 'rtqa,rtqr,rtrd,rtbr'
+      write(nput,*) 'rtqa,rtqr,rtrd,rtbr'
       do ic=0,ncnct-1
         if(ic.gt.0) then
           dtmp1(1:ITMAXDprb,1:IDMAXDprb)=
@@ -1055,25 +1061,25 @@ c     filling rtqa(electron heat loss), rtrd(line radiation) and rtbr(bremsstrah
             rtrd(cT,cD,ic)=0.0_R8
             rtbr(cT,cD,ic)=1.69e-38_R8/qe*ic**2*sqrt(rtt(cT))
             if(fix_recomb.eq.0.or.nc.gt.zmax_recomb) then
-              rtqa(cT,cD,ic)=rtbr(cT,cD,ic)
+              rtqr(cT,cD,ic)=rtbr(cT,cD,ic)
             else
               if(ic.gt.0) then
                 call int2d(DTMP1(1:itdimd,1:iddimd),
      &           extrap_mode,itdimd,iddimd,
      1           DTEVDprb,ITMAXDprb,DDENSDprb,IDMAXDprb,
      2           logT,logD,ans)
-                rtqa(cT,cD,ic)=10.0_R8**(ans-6.0_R8)/qe
-                if(rtqa(cT,cD,ic).ge.rtbr(cT,cD,ic)) then
-                  rtrd(cT,cD,ic)=rtqa(cT,cD,ic)-rtbr(cT,cD,ic)
+                rtqr(cT,cD,ic)=10.0_R8**(ans-6.0_R8)/qe
+                if(rtqr(cT,cD,ic).ge.rtbr(cT,cD,ic)) then
+                  rtrd(cT,cD,ic)=rtqr(cT,cD,ic)-rtbr(cT,cD,ic)
                 else
-                  rtbr(cT,cD,ic)=rtqa(cT,cD,ic)
+                  rtbr(cT,cD,ic)=rtqr(cT,cD,ic)
                   rtrd(cT,cD,ic)=0.0_R8
                 endif
 c there should also be an electron heating term corresponding to
 c ip(ic-1)*rtra(cT,cD,ic) but this could make the cooling rate negative and
 c so is included explicitly in b2stel if fix_recomb is nonzero
               else
-                rtqa(cT,cD,ic)=0.0_R8
+                rtqr(cT,cD,ic)=0.0_R8
               endif
             endif
             if(ic.lt.ncnct-1) then

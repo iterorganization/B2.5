@@ -537,8 +537,8 @@
         rtns = rtns + izhi(inuc) - izlo(inuc) + 1
        else if (streql(flag,'adas')) then
         call ratadas (nout(0), nz(inuc), rtt, rtnt, rtn, rtnn,
-     &    rtsa, rtra, rtqa, rtcx, rtrd, rtbr, rtzz, rtz2, rtpt, rtpi,
-     &    iyear(inuc), fix_recomb, zmax_recomb,
+     &    rtsa, rtra, rtqa, rtqr, rtcx, rtrd, rtbr, rtzz, rtz2, rtpt,
+     &    rtpi, iyear(inuc), fix_recomb, zmax_recomb,
      &    npart(inuc), izpmin(0:nz(inuc)), izpmax(0:nz(inuc)))
 cxpb  We must account for the case when the user does not want all bundles
         kstart = 0

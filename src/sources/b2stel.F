@@ -463,6 +463,7 @@ c accounted for)
 *      ..compute electron cooling rate for is->any
 *      ..includes line radiation, bremsstrahlung and ionisation contributions
 *      ..for adpak rates, also contains recombination and CX terms
+*      ..for adas rates, if fix_recomb=1 also contains recombination radiation
           t0 = switch%b2stel_phm0*(rtw%rqa(iCv,is)+rtw%rqr(iCv,is))
      &         *geo%cvVol(iCv)*dv%ne(iCv)*pl%na(iCv,is)    !srv 05.06.18
 *      ..compute electron heat sink
