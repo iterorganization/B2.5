@@ -185,7 +185,7 @@
 csw 19oct2012, added save attribute!!!
       logical, save :: my_ltime
 
-      integer ic,iCv,iCn,iFc,is,ib,ih,it,ifl,istrai,ncall,iatm,imol,iion
+      integer ic,iCv,iFc,is,ib,ih,it,ifl,istrai,ncall,iatm,imol,iion
 #ifdef WG_RM
       integer ifb
       integer pfrregno1, pfrregno2, solregno, isfeedback, ncallfeedback,
@@ -612,8 +612,7 @@ cxpb compute core boundary surface area
         core_surface = 0.0_R8
         do iCv = mpg%nCi+1, mpg%nCv
           iFc = mpg%cvFc(mpg%cvFcP(iCv,1))
-          iCn = min(mpg%fcCv(iFc,1),mpg%fcCv(iFc,2))
-          if (mpg%cvOnClosedSurface(iCn))
+          if (core_boundary_face(mpg,iFc))
      >     core_surface = core_surface + geo%fcS(iFc)
         enddo
 cxpb compute ishigh and ion_name arrays
@@ -4149,8 +4148,7 @@ cxpb  core recycling into ions of the highest ionisation stage
 #endif
         do iCv = mpg%nCi+1, mpg%nCv
           iFc = mpg%cvFc(mpg%cvFcP(iCv,1))
-          iCn = min(mpg%fcCv(iFc,1),mpg%fcCv(iFc,2))
-          if (mpg%cvOnClosedSurface(iCn)) then
+          if (core_boundary_face(mpg,iFc)) then
             do j = 1, nnatmi
               t0=core_flux(j)*(geo%fcS(iFc)/core_surface)
               if(linearisation.eq.1) then !{
@@ -4351,11 +4349,10 @@ csw 26feb2014
       end subroutine eirene_mc_final
 
 c======================================================================
-      subroutine neutr_scl(ns, mpg, geo, st, switch)
+      subroutine neutr_scl(ns, mpg, st, switch)
       implicit none
       integer, intent(in) :: ns
       type (mapping), intent(in) :: mpg
-      type (geometry), intent(in) :: geo
       type (B2State), intent(in) :: st
       type (switches), intent(in) :: switch
       integer :: ic, iFc, is, istrai, iy, j, k, l

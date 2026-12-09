@@ -1177,7 +1177,7 @@
         do j = mpg%divFcP(i,1), mpg%divFcP(i,1)+mpg%divFcP(i,2)-1
           iVx1 = mpg%fcVx(mpg%divFc(j),1)
           iVx2 = mpg%fcVx(mpg%divFc(j),2)
-          do k = 1, max(mpg%nTgc,mpg%nXpt)
+          do k = 1, max(mpg%nTgc,mpg%nStr)
             do l = mpg%strVxP(k,1), mpg%strVxP(k,1)+mpg%strVxP(k,2)-1
               if (iVx1.eq.mpg%strVx(l)) then
                 if((gm%psi_increasing .and.
@@ -1462,7 +1462,7 @@
       type (geometry), intent (in) :: gm
       integer :: i, j, j1, j2, k, l, indd, inew,
      *           iCv, iCv1, iCv2, iCn, iFc, iFc1, iFc2, iFcc, iFs,
-     *           iVx, iVa, iVb
+     *           iFx1, iFx2, iVx, iVa, iVb
       integer :: icount, fccount, wallcount
       integer :: artificial_slab = 0, found = 0
       integer, allocatable :: indXpt(:), indFc(:), regcount(:),
@@ -1791,7 +1791,6 @@
         if (mpg%iFssep.gt.0) then
           indXpt = 0
           icount = 0
-          allocate(mpg%strVxP(1,2))
           do j = mpg%fsFcP(mpg%iFssep,1),
      &           mpg%fsFcP(mpg%iFssep,1) + mpg%fsFcP(mpg%iFssep,2) - 1
             iFc = mpg%fsFc(j)
@@ -1806,12 +1805,12 @@
                 if (mpg%fcLbl(mpg%vxFc(l)).ne.0) then
                   duplicate = .false.
                   do i = 1, icount
-                    if (indXpt(icount).eq.iVx) duplicate = .true.
+                    if (indXpt(i).eq.iVx) duplicate = .true.
                   end do
                   if (.not.duplicate) then
                     wallcount = wallcount + 1
-                    freg(wallcount) = mpg%fcReg(mpg%vxFc(l))
-                    flbl(wallcount) = mpg%fcLbl(mpg%vxFc(l))
+                    if (wallcount.eq.1) iFx1 = mpg%vxFc(l)
+                    if (wallcount.eq.2) iFx2 = mpg%vxFc(l)
                   end if
                 end if
               end do
@@ -1820,10 +1819,21 @@
                 icount = icount + 1
                 indXpt(icount) = iVx
               end if
-              if (fccount.eq.1) mpg%nStr = mpg%nStr + 1
-              if (wallcount.eq.2) mpg%nTgc = mpg%nTgc + 1
+              if (fccount.eq.1) then
+                mpg%nStr = mpg%nStr + 1
+                freg(mpg%nStr) = mpg%fcReg(iFx1)
+                flbl(mpg%nStr) = mpg%fcLbl(iFx1)
+              else if (wallcount.eq.2) then
+                mpg%nTgc = mpg%nTgc + 1
+                freg(2*mpg%nTgc-1) = mpg%fcReg(iFx1)
+                freg(2*mpg%nTgc)   = mpg%fcReg(iFx2)
+                flbl(2*mpg%nTgc-1) = mpg%fcLbl(iFx1)
+                flbl(2*mpg%nTgc)   = mpg%fcLbl(iFx2)
+              end if
             end do
           end do
+          allocate(mpg%strVxP(max(1,mpg%nStr,mpg%nTgc),2))
+          mpg%strVxP = 0
           if (mpg%nStr.gt.0) then
             allocate(mpg%strVx(mpg%nStr))
             mpg%strVx(1:mpg%nStr) = indXpt(1:mpg%nStr)
@@ -1831,8 +1841,8 @@
             mpg%strDiv = 0
             mpg%strVxP(1,1) = 1
             do i = 1, mpg%nStr
-              mpg%strVxP(i,2) = 2
-              if (i.gt.1) mpg%strVxP(i,1) = mpg%strVxP(i-1,1) + 2
+              mpg%strVxP(i,2) = 1
+              if (i.gt.1) mpg%strVxP(i,1) = mpg%strVxP(i-1,1) + 1
               iVx = mpg%strVx(i)
               do j = mpg%vxFcP(iVx,1),
      &               mpg%vxFcP(iVx,1) + mpg%vxFcP(iVx,2) - 1
@@ -1906,6 +1916,7 @@
           if (mpg%divFcP(mpg%strDiv(i),2).eq.0) then ! fallback option
             do iFc = 1, mpg%nFc
               if (mpg%fcLbl(iFc).eq.flbl(i)) then
+                icount = icount + 1
                 mpg%divFcP(mpg%strDiv(i),2) =
      &           mpg%divFcP(mpg%strDiv(i),2) + 1
                 indFc(icount) = iFc
