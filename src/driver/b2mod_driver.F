@@ -2734,7 +2734,7 @@ c new CDF movie option
           call b2trci(nx,ny,ns,nxtl,nxtr,jsep,nnreg(0))
           if (write_nml_user) call write_b2mod_user_namelist
         endif
-        if (ank_tracing.ne.0) then
+        if (ank_tracing.ne.0.and.ntim.ne.0) then
           if (mod(itim,ank_tracing).eq.1.or.ank_tracing.eq.1)
      >     call b2trace(nx,ny,ns,nxtl,nxtr,nnreg(0),ismain,dtim,BoRiS)
         endif
