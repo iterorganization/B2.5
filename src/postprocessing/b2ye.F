@@ -39,6 +39,7 @@
       character(5) :: rw
       integer :: io, iex, iun, idum(2), ns, varid, nbatch
       character lbli*120, check*10
+      character*256 cdffile
       real (kind=R8) ::
      *   zpdum(0:nsdecl-1,4)
       intrinsic floor
@@ -82,24 +83,29 @@
 
 *  prepare reading from NETCDF file b2batch.nc or b2time.nc
       rw='read'
-      call find_file('b2batch.nc',ex)
+*  find_file may return a path (e.g. ../b2time.nc), so pass a variable
+      cdffile='b2batch.nc'
+      call find_file(cdffile,ex)
       if (.not. ex) then
-        call find_file('b2time.nc',ex)
+        cdffile='b2time.nc'
+        call find_file(cdffile,ex)
         call xertst(ex,' b2ye failed because neither b2batch.nc'//
      .                 ' nor b2time.nc files were available')
-        iret = nf_open('b2time.nc',NF_NOWRITE,ncid)
+        iret = nf_open(trim(cdffile),NF_NOWRITE,ncid)
         call check_cdf_status(iret)
-        call xertst(iret.eq.NF_NOERR, ' b2ye: cannot open b2time.nc')
+        call xertst(iret.eq.NF_NOERR, ' b2ye: cannot open '//
+     .               trim(cdffile))
         iret = nf_inq_varid(ncid,'batchsa',varid)
         call check_cdf_status(iret)
         call xertst(iret.eq.NF_NOERR,' b2ye failed because averaged'//
-     .               ' quantities are not present in b2time.nc')
-        write(*,*) ' reading batch averages from b2time.nc'
+     .               ' quantities are not present in '//trim(cdffile))
+        write(*,*) ' reading batch averages from ',trim(cdffile)
       else
-        write(*,*) ' reading batch averages from b2batch.nc'
-        iret = nf_open('b2batch.nc',NF_NOWRITE,ncid)
+        write(*,*) ' reading batch averages from ',trim(cdffile)
+        iret = nf_open(trim(cdffile),NF_NOWRITE,ncid)
         call check_cdf_status(iret)
-        call xertst(iret.eq.NF_NOERR,' b2ye: cannot open b2batch.nc')
+        call xertst(iret.eq.NF_NOERR,' b2ye: cannot open '//
+     .               trim(cdffile))
       endif
 
       imap(1)=1

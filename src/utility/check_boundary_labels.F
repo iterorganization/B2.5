@@ -13,6 +13,7 @@
       use b2mod_types
       use b2us_map
       use b2mod_subsys
+      use b2mod_boundary_namelist, only : core_boundary_label
       implicit none
       ! Input variables
       type(mapping), intent(in) :: m
@@ -35,14 +36,16 @@
       do iCv = m%nCi+1, m%nCv
         ! get the only face linked to the guard cell
         bnd_fc = m%cvFc(m%cvFcP(iCv,1))
-        ! if face is towards core, for recycling we do not care about it
-        if (m%cvOnClosedSurface(m%fcCv(bnd_fc,1)) .or.
-     &      m%cvOnClosedSurface(m%fcCv(bnd_fc,2)) .and.
-     &      .not. docore) cycle
         if (bnd_fc.eq.0) then
           write(*,*) 'guard cell iCv=',iCv
           call xerrab('GUARD CELL HAS NO FACE FACING THE PLASMA!')
         endif
+        ! if face is towards core, for recycling we do not care about it
+        ! (this includes an artificial core boundary declared in lcbs)
+        if ((m%cvOnClosedSurface(m%fcCv(bnd_fc,1)) .or.
+     &       m%cvOnClosedSurface(m%fcCv(bnd_fc,2)) .or.
+     &       core_boundary_label(m%fcLbl(bnd_fc))) .and.
+     &      .not. docore) cycle
         if (m%fcLbl(bnd_fc).eq.0) then
           write(*,*) 'boundary face iFc=',bnd_fc
           call xerrab('BOUNDARY FACE HAS NO LABEL!')

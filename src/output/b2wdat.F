@@ -43,7 +43,7 @@
 
 *   ..common blocks
 *   ..local variables
-      integer nCv, nFc, nVx, iCv, iCv1, iCv2, iFc, ibc, iReg
+      integer nCv, nFc, nVx, iCv, iCv1, iFc, ibc, iReg
       integer ncall, iout, is, ic, ib
       integer use_astra
       integer boundary_namelist
@@ -66,22 +66,7 @@
 !                to the face center of i-th face
 
       real (kind=R8) ::                                            !srv
-     *  Total_current(mpg%nFs), B0out, Total_flux(mpg%nFs),        !srv 31.08.00 19.02.02
-     *  Total_abscurrent(mpg%nFs), Total_absflux(mpg%nFs),
-     *  Total_energy_flux_i(mpg%nFs), Total_energy_flux_e(mpg%nFs) !srv 23.11.00
-      real (kind=R8) ::                                            !srv
      *  wrk2(mpg%nCv)                                              !srv 23.11.00
-      real (kind=R8) ::                                            !srv
-     *  Total_energy_flux(mpg%nFs), power,                         !srv 23.11.00
-     *  Total_energy_flux_mdf(mpg%nFs),
-     *  Total_energy_flux_i_mdf(mpg%nFs),
-     *  Total_energy_flux_e_mdf(mpg%nFs),
-     *  sfuadia(mpg%nFs,0:ns-1), sfvadia(mpg%nFs,0:ns-1),
-     *  sfvaecrb(mpg%nFs,0:ns-1), sfna(mpg%nFs,0:ns-1),
-     &  sfna_mdf(mpg%nFs,0:ns-1), sfn(mpg%nFs), sfn_mdf(mpg%nFs)
-      real (kind=R8) ::                                            !srv
-     &  pz(mpg%nCv), rz(mpg%nCv),
-     &  pr(mpg%nCv), ro(mpg%nCv), cst(mpg%nCv)                     !srv 30.01.15
       character chis*3, chib*2                                     !srv 27.04.01
       character*32 hlp_frm                                         !srv 03.04.13
       character(7), save :: folder                                 !srv 26.09.17
@@ -140,7 +125,7 @@
 
 *   ..initialisation
 #ifdef DBG
-      if (mpg%isClassicalGrid.eq.1) then
+      if (mpg%isClassicalGrid.eq.1.and.mpg%nnreg(0).gt.1) then
 
 *      ..find the number of the last closed surface in CORE
         ilast_closed_surface = -2
@@ -248,7 +233,6 @@
             write (chis,'(i3.3)') is
             do ibc = 1, mpg%bcCvP(ib,2)                                  ! loop over number of cells in the boundary
               iCv1 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)                   ! number of the guard cell
-              iCv2 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)                   ! number of the corresponding domain cell
               iFc  = mpg%cvFc(mpg%cvFcP(iCv1,1))                         ! number of the guard cell face
               wrk2(iCv1)=state%pl%na(iCv1,is)
             enddo
