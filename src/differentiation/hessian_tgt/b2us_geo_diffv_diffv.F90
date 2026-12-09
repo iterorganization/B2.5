@@ -3329,8 +3329,8 @@ CONTAINS
                       match_found = .true.
                       mpg%ifdiv(i) = j - mpg%divfcp(i, 1) + 1
                       mpg%ivdiv(i) = ivx1
-                    ELSE IF (mpg%vxfs(ivx1) .EQ. mpg%ifssep .OR. (mpg%&
-&                       vxfs(ivx1) .EQ. mpg%ifssep2 .AND. mpg%ifssep2 &
+                    ELSE IF (mpg%vxfs(ivx1) .EQ. mpg%ifssep(1,1) .OR. (mpg%&
+&                       vxfs(ivx1) .EQ. mpg%ifssep(1,2) .AND. mpg%ifssep(1,2) &
 &                       .GT. 0)) THEN
 ! Two strike points on the same target
 ! We label the active one only
@@ -3346,8 +3346,8 @@ CONTAINS
                       match_found = .true.
                       mpg%ifdiv(i) = j - mpg%divfcp(i, 1) + 1
                       mpg%ivdiv(i) = ivx2
-                    ELSE IF (mpg%vxfs(ivx2) .EQ. mpg%ifssep .OR. (mpg%&
-&                       vxfs(ivx2) .EQ. mpg%ifssep2 .AND. mpg%ifssep2 &
+                    ELSE IF (mpg%vxfs(ivx2) .EQ. mpg%ifssep(1,1) .OR. (mpg%&
+&                       vxfs(ivx2) .EQ. mpg%ifssep(1,2) .AND. mpg%ifssep(1,2) &
 &                       .GT. 0)) THEN
 ! Two strike points on the same target
 ! We label the active one only
@@ -3562,7 +3562,7 @@ CONTAINS
       icv2 = mpg%fccv(ifc, 2)
       IF ((((mpg%cvonclosedsurface(icv1) .OR. icv1 .GT. mpg%nci) .AND. (&
 &         mpg%cvonclosedsurface(icv2) .OR. icv2 .GT. mpg%nci)) .OR. ifs &
-&         .EQ. mpg%ifssep) .OR. (ifs .EQ. mpg%ifssep2 .AND. mpg%ifssep2 &
+&         .EQ. mpg%ifssep(1,1)) .OR. (ifs .EQ. mpg%ifssep(1,2) .AND. mpg%ifssep(1,2) &
 &         .GT. 0)) THEN
         DO j=mpg%fsvxp(ifs, 1),mpg%fsvxp(ifs, 1)+mpg%fsvxp(ifs, 2)-1
           ivx = mpg%fsvx(j)

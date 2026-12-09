@@ -1195,9 +1195,9 @@
                     mpg%ivdiv(i) = iVx1
                   else ! Two strike points on the same target
                        ! We label the active one only
-                    if (mpg%vxFs(iVx1).eq.mpg%iFssep.or.
-     &                 (mpg%vxFs(iVx1).eq.mpg%iFssep2.and.
-     &                  mpg%iFssep2.gt.0)) then
+                    if (mpg%vxFs(iVx1).eq.mpg%iFssep(1,1).or.
+     &                 (mpg%vxFs(iVx1).eq.mpg%iFssep(1,2).and.
+     &                  mpg%iFssep(1,2).gt.0)) then
                       mpg%ifdiv(i) = j - mpg%divFcP(i,1) + 1
                       mpg%ivdiv(i) = iVx1
                     end if
@@ -1214,9 +1214,9 @@
                     mpg%ivdiv(i) = iVx2
                   else ! Two strike points on the same target
                        ! We label the active one only
-                    if (mpg%vxFs(iVx2).eq.mpg%iFssep.or.
-     &                 (mpg%vxFs(iVx2).eq.mpg%iFssep2.and.
-     &                  mpg%iFssep2.gt.0)) then
+                    if (mpg%vxFs(iVx2).eq.mpg%iFssep(1,1).or.
+     &                 (mpg%vxFs(iVx2).eq.mpg%iFssep(1,2).and.
+     &                  mpg%iFssep(1,2).gt.0)) then
                       mpg%ifdiv(i) = j - mpg%divFcP(i,1) + 1
                       mpg%ivdiv(i) = iVx2
                     end if
@@ -1416,8 +1416,8 @@
         iCv2 = mpg%fcCv(iFc,2)
         if (((mpg%cvOnClosedSurface(iCv1).or.iCv1.gt.mpg%nCi) .and.
      &       (mpg%cvOnClosedSurface(iCv2).or.iCv2.gt.mpg%nCi)) .or.
-     &        iFs.eq.mpg%iFssep .or.
-     &       (iFs.eq.mpg%iFssep2.and.mpg%iFssep2.gt.0)) then
+     &        iFs.eq.mpg%iFssep(1,1) .or.
+     &       (iFs.eq.mpg%iFssep(1,2).and.mpg%iFssep(1,2).gt.0)) then
           do j = mpg%fsVxP(iFs,1), mpg%fsVxP(iFs,1)+mpg%fsVxP(iFs,2)-1
             iVx = mpg%fsVx(j)
             gm%vxConn(iVx) = gm%fsConn(iFs)
@@ -1542,15 +1542,15 @@
      > then
 !! look for the inactive X-point as the one closest in psi-space to the
 !! active X-point for DDN cases
-        psi_active = gm%fsPsi(mpg%vxFs(mpg%Xpt(mpg%iactive)))
+        psi_active = gm%fsPsi(mpg%vxFs(indXpt(mpg%iactive)))
         j = 0
         do i = 1, mpg%nXpt
           if (i.eq.mpg%iactive) cycle
           if (j.eq.0) then
             j = i
           else
-            if (abs( gm%fsPsi(mpg%vxFs(mpg%Xpt(i)))-psi_active ).lt.
-     .          abs( gm%fsPsi(mpg%vxFs(mpg%Xpt(j)))-psi_active ))
+            if (abs( gm%fsPsi(mpg%vxFs(indXpt(i)))-psi_active ).lt.
+     .          abs( gm%fsPsi(mpg%vxFs(indXpt(j)))-psi_active ))
      >        j = i
           end if
         end do
@@ -1600,9 +1600,9 @@
             iFs =
      .       mpg%fcFs(mpg%vxFc(mpg%vxFcP(mpg%Xpt(mpg%iactive),1)+i-1))
             if (iFs.eq.0) cycle
-            if (mpg%iFssep.eq.0) mpg%iFssep = iFs
-            if (mpg%iFssep2.eq.0.and.iFs.ne.mpg%iFssep)
-     >       mpg%iFssep2 = iFs
+            if (mpg%iFssep(1,1).eq.0) mpg%iFssep(1,1) = iFs
+            if (mpg%iFssep(1,2).eq.0.and.iFs.ne.mpg%iFssep(1,1))
+     >       mpg%iFssep(1,2) = iFs
           end do
         end if
         if (mpg%iinactive.gt.0) then
@@ -1610,7 +1610,9 @@
             iFs =
      .       mpg%fcFs(mpg%vxFc(mpg%vxFcP(mpg%Xpt(mpg%iinactive),1)+i-1))
             if (iFs.eq.0) cycle
-            if (mpg%iFssep2.eq.0) mpg%iFssep2 = iFs
+            if (mpg%iFssep(2,1).eq.0) mpg%iFssep(2,1) = iFs
+            if (mpg%iFssep(2,2).eq.0.and.iFs.ne.mpg%iFssep(2,1))
+     >       mpg%iFssep(2,2) = iFs
           end do
         end if
         indXpt = 0
@@ -1622,7 +1624,9 @@
           if (i.gt.1)
      >     mpg%strVxP(i,1) = mpg%strVxP(i-1,1) + mpg%strVxP(i-1,2)
           if (i.eq.mpg%iactive) then
-            iFs = mpg%iFssep
+            iFs = mpg%iFssep(1,1)
+          elseif (i.eq.mpg%iinactive) then
+            iFs = mpg%iFssep(2,1)
           else
             iFs = mpg%vxFs(mpg%Xpt(i))
           end if
@@ -1643,28 +1647,32 @@
               end if
             end do
           end do
-          if (mpg%iFssep2.gt.0) then
-            if (i.eq.mpg%iinactive .or. i.eq.mpg%iactive) then
-              iFs = mpg%iFssep2
-              do j = mpg%fsFcP(iFs,1),
-     &               mpg%fsFcP(iFs,1) + mpg%fsFcP(iFs,2) - 1
-                iFc = mpg%fsFc(j)
-                do k = 1, 2
-                  iVx = mpg%fcVx(iFc,k)
-                  fccount = 0
-                  do l = mpg%vxFcP(iVx,1),
-     &                   mpg%vxFcP(iVx,1) + mpg%vxFcP(iVx,2) - 1
-                    if (mpg%fcFs(mpg%vxFc(l)).eq.iFs)
-     >               fccount = fccount + 1
-                  end do
-                  if (fccount.eq.1) then
-                    icount = icount + 1
-                    mpg%strVxP(i,2) = mpg%strVxP(i,2) + 1
-                    indXpt(icount) = iVx
-                  end if
+          if (i.eq.mpg%iactive) then
+            iFs = mpg%iFssep(1,2)
+          elseif (i.eq.mpg%iinactive) then
+            iFs = mpg%iFssep(2,2)
+          else
+            iFs = 0
+          end if
+          if (iFs.gt.0) then
+            do j = mpg%fsFcP(iFs,1),
+     &             mpg%fsFcP(iFs,1) + mpg%fsFcP(iFs,2) - 1
+              iFc = mpg%fsFc(j)
+              do k = 1, 2
+                iVx = mpg%fcVx(iFc,k)
+                fccount = 0
+                do l = mpg%vxFcP(iVx,1),
+     &                 mpg%vxFcP(iVx,1) + mpg%vxFcP(iVx,2) - 1
+                  if (mpg%fcFs(mpg%vxFc(l)).eq.iFs)
+     >             fccount = fccount + 1
                 end do
+                if (fccount.eq.1) then
+                  icount = icount + 1
+                  mpg%strVxP(i,2) = mpg%strVxP(i,2) + 1
+                  indXpt(icount) = iVx
+                end if
               end do
-            end if
+            end do
           end if
         end do
         mpg%nStr = icount
@@ -1719,19 +1727,20 @@
         flbl = 0
         iFc = 1
         icount = 0
-        do while (mpg%iFssep.eq.0.and.iFc.le.mpg%nFc)
+        do while (mpg%iFssep(1,1).eq.0.and.iFc.le.mpg%nFc)
           iCv1 = mpg%fcCv(iFc,1)
           iCv2 = mpg%fcCv(iFc,2)
           if (mpg%cvOnClosedSurface(iCv1).neqv.
      &        mpg%cvOnClosedSurface(iCv2).and.
      &        iCv1.le.mpg%nCi.and.iCv2.le.mpg%nCi) then
-            mpg%iFssep = mpg%fcFs(iFc)
+            mpg%iFssep(1,1) = mpg%fcFs(iFc)
           end if
-          if (mpg%iFssep.eq.0) iFc = iFc + 1
+          if (mpg%iFssep(1,1).eq.0) iFc = iFc + 1
         end do
-        if (mpg%iFssep.gt.0) then
-          do i = mpg%fsFcP(mpg%iFssep,1),
-     &           mpg%fsFcP(mpg%iFssep,1) + mpg%fsFcP(mpg%iFssep,2) - 1
+        if (mpg%iFssep(1,1).gt.0) then
+          do i = mpg%fsFcP(mpg%iFssep(1,1),1),
+     &           mpg%fsFcP(mpg%iFssep(1,1),1) +
+     &           mpg%fsFcP(mpg%iFssep(1,1),2) - 1
             iFc = mpg%fsFc(i)
             do k = 1, 2
               iVx = mpg%fcVx(iFc,k)
@@ -1767,9 +1776,9 @@
         end if
       end if
 
-      if (mpg%nnreg(0).eq.1 .and. mpg%iFssep.eq.0) then
+      if (mpg%nnreg(0).eq.1 .and. mpg%iFssep(1,1).eq.0) then
         do iCv = 1, mpg%nCi
-          if (mpg%iFssep.gt.0) cycle
+          if (mpg%iFssep(1,1).gt.0) cycle
           do j = mpg%cvFcP(iCv,1),
      &           mpg%cvFcP(iCv,1) + mpg%cvFcP(iCv,2) - 1
             iFc = mpg%cvFc(j)
@@ -1778,19 +1787,21 @@
             if (iCn.gt.mpg%nCi) cycle
             if
      .     (mpg%cvOnClosedSurface(iCv).neqv.mpg%cvOnClosedSurface(iCn))
-     >       mpg%iFssep = mpg%fcFs(iFc)
+     >       mpg%iFssep(1,1) = mpg%fcFs(iFc)
           end do
         end do
-        if (mpg%iFssep.eq.0) call ipgeti ('b2mwti_jsep', mpg%iFssep)
+        if (mpg%iFssep(1,1).eq.0)
+     >   call ipgeti ('b2mwti_jsep', mpg%iFssep(1,1))
         if (.not.allocated(freg)) allocate(freg(2))
         if (.not.allocated(flbl)) allocate(flbl(2))
         freg = 0
         flbl = 0
-        if (mpg%iFssep.gt.0) then
+        if (mpg%iFssep(1,1).gt.0) then
           indXpt = 0
           icount = 0
-          do j = mpg%fsFcP(mpg%iFssep,1),
-     &           mpg%fsFcP(mpg%iFssep,1) + mpg%fsFcP(mpg%iFssep,2) - 1
+          do j = mpg%fsFcP(mpg%iFssep(1,1),1),
+     &           mpg%fsFcP(mpg%iFssep(1,1),1) +
+     &           mpg%fsFcP(mpg%iFssep(1,1),2) - 1
             iFc = mpg%fsFc(j)
             do k = 1, 2
               iVx = mpg%fcVx(iFc,k)
@@ -1798,7 +1809,7 @@
               wallcount = 0
               do l = mpg%vxFcP(iVx,1),
      &               mpg%vxFcP(iVx,1) + mpg%vxFcP(iVx,2) - 1
-                if (mpg%fcFs(mpg%vxFc(l)).eq.mpg%iFssep)
+                if (mpg%fcFs(mpg%vxFc(l)).eq.mpg%iFssep(1,1))
      >           fccount = fccount + 1
                 if (mpg%fcLbl(mpg%vxFc(l)).ne.0) then
                   duplicate = .false.

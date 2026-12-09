@@ -1746,8 +1746,8 @@ CONTAINS
                 IF (is_start .EQ. -1) is_start = is
                 IF (.NOT.(is_neutral(is) .AND. switch%use_eirene .NE. 0)&
 &               ) THEN
-                  ifc1 = mpg%fsfcp(mpg%ifssep, 1)
-                  ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep, 2) - 1
+                  ifc1 = mpg%fsfcp(mpg%ifssep(1,1), 1)
+                  ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep(1,1), 2) - 1
 ! csc Here the idea is to follow the separatrix along its flux surface, then use the two CVs
 !     belonging to each face of the flux surface
                   DO ifc=ifc1,ifc2
@@ -1792,9 +1792,9 @@ CONTAINS
                       END IF
                     END IF
                   END DO
-                  IF (mpg%ifssep2 .GT. 0) THEN
-                    ifc1 = mpg%fsfcp(mpg%ifssep2, 1)
-                    ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep2, 2) - 1
+                  IF (mpg%ifssep(1,2) .GT. 0) THEN
+                    ifc1 = mpg%fsfcp(mpg%ifssep(1,2), 1)
+                    ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep(1,2), 2) - 1
                     DO ifc=ifc1,ifc2
                       ic1 = mpg%fccv(mpg%fsfc(ifc), 1)
                       ic2 = mpg%fccv(mpg%fsfc(ifc), 2)
@@ -2533,13 +2533,14 @@ CONTAINS
 !     belonging to each face of the flux surface
                   DO 100 ic=1,2
                     IF (ic .EQ. 1) THEN
-                      ifs = mpg%ifssep
+                      ifs = mpg%ifssep(1,1)
                     ELSE IF (ic .EQ. 2 .AND. geometrytype .EQ. &
 &                       geometry_cdn) THEN
-                      ifs = mpg%ifssep2
+                      ifs = mpg%ifssep(1,2)
                     ELSE
                       GOTO 100
                     END IF
+                    IF (ifs .EQ. 0) GOTO 100
                     DO k=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(&
 &                       ifs, 2)-1
                       ifc = mpg%fsfc(k)
@@ -5479,8 +5480,8 @@ CONTAINS
                 IF (is_start .EQ. -1) is_start = is
                 IF (.NOT.(is_neutral(is) .AND. switch%use_eirene .NE. 0)&
 &               ) THEN
-                  ifc1 = mpg%fsfcp(mpg%ifssep, 1)
-                  ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep, 2) - 1
+                  ifc1 = mpg%fsfcp(mpg%ifssep(1,1), 1)
+                  ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep(1,1), 2) - 1
 ! csc Here the idea is to follow the separatrix along its flux surface, then use the two CVs
 !     belonging to each face of the flux surface
                   DO ifc=ifc1,ifc2
@@ -5505,9 +5506,9 @@ CONTAINS
                       END IF
                     END IF
                   END DO
-                  IF (mpg%ifssep2 .GT. 0) THEN
-                    ifc1 = mpg%fsfcp(mpg%ifssep2, 1)
-                    ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep2, 2) - 1
+                  IF (mpg%ifssep(1,2) .GT. 0) THEN
+                    ifc1 = mpg%fsfcp(mpg%ifssep(1,2), 1)
+                    ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep(1,2), 2) - 1
                     DO ifc=ifc1,ifc2
                       ic1 = mpg%fccv(mpg%fsfc(ifc), 1)
                       ic2 = mpg%fccv(mpg%fsfc(ifc), 2)
@@ -5976,13 +5977,14 @@ CONTAINS
 !     belonging to each face of the flux surface
                   DO ic=1,2
                     IF (ic .EQ. 1) THEN
-                      ifs = mpg%ifssep
+                      ifs = mpg%ifssep(1,1)
                     ELSE IF (ic .EQ. 2 .AND. geometrytype .EQ. &
 &                       geometry_cdn) THEN
-                      ifs = mpg%ifssep2
+                      ifs = mpg%ifssep(1,2)
                     ELSE
                       GOTO 100
                     END IF
+                    IF (ifs .EQ. 0) GOTO 100
                     DO k=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(&
 &                       ifs, 2)-1
                       ifc = mpg%fsfc(k)
@@ -7694,8 +7696,8 @@ CONTAINS
                 IF (is_start .EQ. -1) is_start = is
                 IF (.NOT.(is_neutral(is) .AND. switch%use_eirene .NE. 0)&
 &               ) THEN
-                  ifc1 = mpg%fsfcp(mpg%ifssep, 1)
-                  ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep, 2) - 1
+                  ifc1 = mpg%fsfcp(mpg%ifssep(1,1), 1)
+                  ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep(1,1), 2) - 1
 ! csc Here the idea is to follow the separatrix along its flux surface, then use the two CVs
 !     belonging to each face of the flux surface
                   DO ifc=ifc1,ifc2
@@ -7709,9 +7711,9 @@ CONTAINS
 &                         ic1)+dv%ne(ic2))*geo%fcs(mpg%fsfc(ifc))
                     END IF
                   END DO
-                  IF (mpg%ifssep2 .GT. 0) THEN
-                    ifc1 = mpg%fsfcp(mpg%ifssep2, 1)
-                    ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep2, 2) - 1
+                  IF (mpg%ifssep(1,2) .GT. 0) THEN
+                    ifc1 = mpg%fsfcp(mpg%ifssep(1,2), 1)
+                    ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep(1,2), 2) - 1
                     DO ifc=ifc1,ifc2
                       ic1 = mpg%fccv(mpg%fsfc(ifc), 1)
                       ic2 = mpg%fccv(mpg%fsfc(ifc), 2)
@@ -8051,13 +8053,14 @@ CONTAINS
 !     belonging to each face of the flux surface
                   DO ic=1,2
                     IF (ic .EQ. 1) THEN
-                      ifs = mpg%ifssep
+                      ifs = mpg%ifssep(1,1)
                     ELSE IF (ic .EQ. 2 .AND. geometrytype .EQ. &
 &                       geometry_cdn) THEN
-                      ifs = mpg%ifssep2
+                      ifs = mpg%ifssep(1,2)
                     ELSE
                       GOTO 100
                     END IF
+                    IF (ifs .EQ. 0) GOTO 100
                     DO k=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(&
 &                       ifs, 2)-1
                       ifc = mpg%fsfc(k)

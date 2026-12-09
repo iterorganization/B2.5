@@ -29,7 +29,7 @@ c=======================================================================
 
       tab=char(9)
 
-      if(mpg%iFssep.ne.0) then !{
+      if(mpg%iFssep(1,1).ne.0) then !{
 
         ofile='gm_sep.dat'
         open(lun,file=ofile,err=999)
@@ -37,28 +37,29 @@ c=======================================================================
         write(lun,' (a)',err=998) '# Separatrix shape'
         write(lun,'(2a)',err=998) '# ',trim(label)
         write(lun,'(3a)',err=998) '# R',tab,'Z'
-        allocate(fcList(mpg%fsFcP(mpg%iFssep,2)))
+        allocate(fcList(mpg%fsFcP(mpg%iFssep(1,1),2)))
         call sort_faces(
-     ,   mpg%fsFcP(mpg%iFssep,2),fcList,mpg%nFc,mpg%fcFs,mpg%iFssep,mpg)
-        do i=1,mpg%fsFcP(mpg%iFssep,2) !{
+     ,   mpg%fsFcP(mpg%iFssep(1,1),2),fcList,mpg%nFc,mpg%fcFs,
+     ,   mpg%iFssep(1,1),mpg)
+        do i=1,mpg%fsFcP(mpg%iFssep(1,1),2) !{
           iVx = mpg%fcVx(fcList(i),1)
           write(lun,'(1p,e15.7,a,e15.7)',err=998) geo%cvX(iVx),tab,
      ,                                                    geo%cvY(iVx)
         end do !}
-        iVx = mpg%fcVx(fcList(mpg%fsFcP(mpg%iFssep,2)),2)
+        iVx = mpg%fcVx(fcList(mpg%fsFcP(mpg%iFssep(1,1),2)),2)
         write(lun,'(1p,e15.7,a,e15.7)',err=998) geo%cvX(iVx),tab,
      ,                                                    geo%cvY(iVx)
         deallocate(fcList)
-        if (mpg%iFssep2.gt.0) then
+        if (mpg%iFssep(1,2).gt.0) then
           call sort_faces(
-     ,     mpg%fsFcP(mpg%iFssep2,2),fcList,mpg%nFc,mpg%fcFs,
-     ,     mpg%iFssep2,mpg)
-          do i=1,mpg%fsFcP(mpg%iFssep2,2) !{
+     ,     mpg%fsFcP(mpg%iFssep(1,2),2),fcList,mpg%nFc,mpg%fcFs,
+     ,     mpg%iFssep(1,2),mpg)
+          do i=1,mpg%fsFcP(mpg%iFssep(1,2),2) !{
             iVx = mpg%fcVx(fcList(i),1)
             write(lun,'(1p,e15.7,a,e15.7)',err=998) geo%cvX(iVx),tab,
      ,                                                    geo%cvY(iVx)
           end do !}
-          iVx = mpg%fcVx(fcList(mpg%fsFcP(mpg%iFssep2,2)),2)
+          iVx = mpg%fcVx(fcList(mpg%fsFcP(mpg%iFssep(1,2),2)),2)
           write(lun,'(1p,e15.7,a,e15.7)',err=998) geo%cvX(iVx),tab,
      ,                                                    geo%cvY(iVx)
           deallocate(fcList)
@@ -73,10 +74,10 @@ c=======================================================================
         k=0
         l=0
         do i=1,mpg%nFs
-          if (i.eq.mpg%iFssep.or.i.eq.mpg%iFssep2) cycle
-          if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep).and.
+          if (i.eq.mpg%iFssep(1,1).or.i.eq.mpg%iFssep(1,2)) cycle
+          if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &        geo%psi_increasing) cycle
-          if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep).and.
+          if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &        .not.geo%psi_increasing) cycle
           k=k+1
           l=max(l,mpg%fsFcP(i,2))
@@ -90,10 +91,10 @@ c=======================================================================
           vxList=-999.0_R8
           k=0
           do i=1,mpg%nFs !{
-            if (i.eq.mpg%iFssep.or.i.eq.mpg%iFssep2) cycle
-            if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep).and.
+            if (i.eq.mpg%iFssep(1,1).or.i.eq.mpg%iFssep(1,2)) cycle
+            if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &          geo%psi_increasing) cycle
-            if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep).and.
+            if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &          .not.geo%psi_increasing) cycle
             k=k+1
             allocate(fcList(mpg%fsFcP(i,2)))
@@ -121,10 +122,10 @@ c=======================================================================
         k=0
         l=0
         do i=1,mpg%nFs
-          if (i.eq.mpg%iFssep.or.i.eq.mpg%iFssep2) cycle
-          if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep).and.
+          if (i.eq.mpg%iFssep(1,1).or.i.eq.mpg%iFssep(1,2)) cycle
+          if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &        geo%psi_increasing) cycle
-          if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep).and.
+          if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &        .not.geo%psi_increasing) cycle
           iCv = min(mpg%fcCv(mpg%fsFc(mpg%fsFcP(i,1)),1),
      &              mpg%fcCv(mpg%fsFc(mpg%fsFcP(i,1)),2))
@@ -141,10 +142,10 @@ c=======================================================================
           vxList=-999.0_R8
           k=0
           do i=1,mpg%nFs !{
-            if (i.eq.mpg%iFssep.or.i.eq.mpg%iFssep2) cycle
-            if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep).and.
+            if (i.eq.mpg%iFssep(1,1).or.i.eq.mpg%iFssep(1,2)) cycle
+            if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &          geo%psi_increasing) cycle
-            if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep).and.
+            if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &          .not.geo%psi_increasing) cycle
             iCv = min(mpg%fcCv(mpg%fsFc(mpg%fsFcP(i,1)),1),
      &                mpg%fcCv(mpg%fsFc(mpg%fsFcP(i,1)),2))
@@ -175,10 +176,10 @@ c=======================================================================
         k=0
         l=0
         do i=1,mpg%nFs
-          if (i.eq.mpg%iFssep.or.i.eq.mpg%iFssep2) cycle
-          if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep).and.
+          if (i.eq.mpg%iFssep(1,1).or.i.eq.mpg%iFssep(1,2)) cycle
+          if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &        geo%psi_increasing) cycle
-          if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep).and.
+          if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &        .not.geo%psi_increasing) cycle
           iCv = min(mpg%fcCv(mpg%fsFc(mpg%fsFcP(i,1)),1),
      &              mpg%fcCv(mpg%fsFc(mpg%fsFcP(i,1)),2))
@@ -195,10 +196,10 @@ c=======================================================================
           vxList=-999.0_R8
           k=0
           do i=1,mpg%nFs !{
-            if (i.eq.mpg%iFssep.or.i.eq.mpg%iFssep2) cycle
-            if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep).and.
+            if (i.eq.mpg%iFssep(1,1).or.i.eq.mpg%iFssep(1,2)) cycle
+            if (geo%fsPsi(i).gt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &          geo%psi_increasing) cycle
-            if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep).and.
+            if (geo%fsPsi(i).lt.geo%fsPsi(mpg%iFssep(1,1)).and.
      &          .not.geo%psi_increasing) cycle
             iCv = min(mpg%fcCv(mpg%fsFc(mpg%fsFcP(i,1)),1),
      &                mpg%fcCv(mpg%fsFc(mpg%fsFcP(i,1)),2))

@@ -1258,8 +1258,8 @@ cxpb size is changed in b2mod_dimensions
                 if(b2espcr(is).eq.b2espcr(fb_species(ifb))) then
                   if(is_start.eq.-1) is_start=is
                   if(is_neutral(is).and.switch%use_eirene.ne.0) cycle
-                  iFc1 = mpg%fsFcP(mpg%iFssep,1)
-                  iFc2 = iFc1 + mpg%fsFcP(mpg%iFssep,2) - 1
+                  iFc1 = mpg%fsFcP(mpg%iFssep(1,1),1)
+                  iFc2 = iFc1 + mpg%fsFcP(mpg%iFssep(1,1),2) - 1
 ! csc Here the idea is to follow the separatrix along its flux surface, then use the two CVs
 !     belonging to each face of the flux surface
                   do iFc = iFc1, iFc2
@@ -1276,9 +1276,9 @@ cxpb size is changed in b2mod_dimensions
                       end if
                     end if
                   end do
-                  if (mpg%iFssep2.gt.0) then
-                    iFc1 = mpg%fsFcP(mpg%iFssep2,1)
-                    iFc2 = iFc1 + mpg%fsFcP(mpg%iFssep2,2) - 1
+                  if (mpg%iFssep(1,2).gt.0) then
+                    iFc1 = mpg%fsFcP(mpg%iFssep(1,2),1)
+                    iFc2 = iFc1 + mpg%fsFcP(mpg%iFssep(1,2),2) - 1
                     do iFc = iFc1, iFc2
                       ic1 = mpg%fcCv(mpg%fsFc(iFc),1)
                       ic2 = mpg%fcCv(mpg%fsFc(iFc),2)
@@ -1644,13 +1644,14 @@ cxpb size is changed in b2mod_dimensions
 !     belonging to each face of the flux surface
                   do ic = 1, 2
                     if (ic.eq.1) then
-                      iFs = mpg%iFssep
+                      iFs = mpg%iFssep(1,1)
                     elseif (ic.eq.2.and.
      &               geometryType.eq.GEOMETRY_CDN) then
-                      iFs = mpg%iFssep2
+                      iFs = mpg%iFssep(1,2)
                     else
                       cycle
                     end if
+                    if (iFs.eq.0) cycle
                     do k = mpg%fsFcP(iFs,1),
      &                     mpg%fsFcP(iFs,1)+mpg%fsFcP(iFs,2)-1
                       iFc = mpg%fsFc(k)

@@ -11394,10 +11394,16 @@ c
           call ipush(istack,iistack,nomp)
         case('ifsep')    ! ifsep
           stack_name='integer'
-          call ipush(istack,iistack,mpg%iFssep)
+          call ipush(istack,iistack,mpg%iFssep(1,1))
         case('ifsep2')   ! ifsep2
           stack_name='integer'
-          call ipush(istack,iistack,mpg%iFssep2)
+          call ipush(istack,iistack,mpg%iFssep(1,2))
+        case('ifssep')    ! ifssep
+          stack_name='integer'
+          call ipush(istack,iistack,mpg%iFssep(2,1))
+        case('ifssep2')   ! ifssep2
+          stack_name='integer'
+          call ipush(istack,iistack,mpg%iFssep(2,2))
         case('ixref')    ! ixref
           if(.not.check_classical_grid(mpg)) return
           stack_name='integer'

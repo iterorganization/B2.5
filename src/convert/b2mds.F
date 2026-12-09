@@ -442,7 +442,7 @@ cxpb  Bring in wall data and compute oft-needed wall quantities
      &      mpg%divFcP(4,2))
       call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:IMP',ifsepimp)
       call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:OMP',ifsepomp)
-      call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:SEP',mpg%iFssep)
+      call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:SEP',mpg%iFssep(1,1))
 
       tdi='build_with_units($,"m")'
 
@@ -1393,9 +1393,10 @@ c
       fhisep=0.0_R8
       fnesep=0.0_R8
       fnisep=0.0_R8
-      if (mpg%iFssep.ne.0) then
-        do i = mpg%fsFcP(mpg%iFssep,1),
-     1         mpg%fsFcP(mpg%iFssep,1) + mpg%fsFcP(mpg%iFssep,2) - 1
+      if (mpg%iFssep(1,1).ne.0) then
+        do i = mpg%fsFcP(mpg%iFssep(1,1),1),
+     1         mpg%fsFcP(mpg%iFssep(1,1),1) +
+     2         mpg%fsFcP(mpg%iFssep(1,1),2) - 1
           iCv1 = mpg%fcCv(mpg%fsFc(i),1)
           iCv2 = mpg%fcCv(mpg%fsFc(i),2)
           if(mpg%cvOnClosedSurface(iCv1).neqv.
@@ -1407,9 +1408,10 @@ c
           endif
         enddo
       endif
-      if (mpg%iFssep2.ne.0) then
-        do i = mpg%fsFcP(mpg%iFssep2,1),
-     1         mpg%fsFcP(mpg%iFssep2,1) + mpg%fsFcP(mpg%iFssep2,2) - 1
+      if (mpg%iFssep(1,2).ne.0) then
+        do i = mpg%fsFcP(mpg%iFssep(1,2),1),
+     1         mpg%fsFcP(mpg%iFssep(1,2),1) +
+     2         mpg%fsFcP(mpg%iFssep(1,2),2) - 1
           iCv1 = mpg%fcCv(mpg%fsFc(i),1)
           iCv2 = mpg%fcCv(mpg%fsFc(i),2)
           if(mpg%cvOnClosedSurface(iCv1).neqv.

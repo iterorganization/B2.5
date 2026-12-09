@@ -132,7 +132,7 @@ MODULE B2US_MAP_DIFF
       INTEGER :: ncv, nfc, nvx, ncg, nci, ncmxvx, ncmxfc, nvmxcv, nvmxfc&
 &     , nfs, nft, nbc, mxnbc, nrc, mxnrc, ncmxnv, ncf, mxncf, mxstencil&
 &     , nfsvxmx, nxpt, nstr, ntgc, nfci
-      INTEGER :: nnreg(0:1), periodic_bc, ifssep, ifssep2, iactive, &
+      INTEGER :: nnreg(0:1), periodic_bc, ifssep(2,2), iactive, &
 &     iinactive
       INTEGER, ALLOCATABLE :: cvfcp(:, :)
       INTEGER, ALLOCATABLE :: cvfc(:)
@@ -597,7 +597,6 @@ CONTAINS
     m%cvlbl = 0
 !
     m%ifssep = 0
-    m%ifssep2 = 0
 !
 !      m%cvOMP = 0
 !      m%cvIMP = 0

@@ -289,8 +289,8 @@ CONTAINS
     DO WHILE (ic .LE. nomp .AND. (.NOT.found))
       DO i=m%cvfcp(omp(ic), 1),m%cvfcp(omp(ic), 1)+m%cvfcp(omp(ic), 2)-1
         ifc = m%cvfc(i)
-        IF ((m%fcfs(ifc) .EQ. m%ifssep .AND. m%ifssep .NE. 0) .OR. (m%&
-&           fcfs(ifc) .EQ. m%ifssep2 .AND. m%ifssep2 .NE. 0)) THEN
+        IF ((m%fcfs(ifc) .EQ. m%ifssep(1,1) .AND. m%ifssep(1,1) .NE. 0) .OR. (m%&
+&           fcfs(ifc) .EQ. m%ifssep(1,2) .AND. m%ifssep(1,2) .NE. 0)) THEN
           icsepomp = ic + 1
           ifsepomp = ifc
           found = .true.
@@ -542,8 +542,8 @@ CONTAINS
     DO WHILE (ic .LE. nimp .AND. (.NOT.found))
       DO i=m%cvfcp(imp(ic), 1),m%cvfcp(imp(ic), 1)+m%cvfcp(imp(ic), 2)-1
         ifc = m%cvfc(i)
-        IF ((m%fcfs(ifc) .EQ. m%ifssep .AND. m%ifssep .NE. 0) .OR. (m%&
-&           fcfs(ifc) .EQ. m%ifssep2 .AND. m%ifssep2 .NE. 0)) THEN
+        IF ((m%fcfs(ifc) .EQ. m%ifssep(1,1) .AND. m%ifssep(1,1) .NE. 0) .OR. (m%&
+&           fcfs(ifc) .EQ. m%ifssep(1,2) .AND. m%ifssep(1,2) .NE. 0)) THEN
           icsepimp = ic + 1
           ifsepimp = ifc
           found = .true.
@@ -642,12 +642,12 @@ CONTAINS
 &                   , &
 &          '         check specification of RZIMP in b2.user.parameters'&
 &                   , '         if IMP is needed.'
-    IF (m%isclassicalgrid .EQ. 1) CALL XERTST(m%fsfcp(m%ifssep, 2) .GT. &
+    IF (m%isclassicalgrid .EQ. 1) CALL XERTST(m%fsfcp(m%ifssep(1,1), 2) .GT. &
 &                                       0, 'No separatrix faces!')
-    WRITE(*, *) 'SEPARATRIX FLUX SURFACE AT iFs=', m%ifssep
-    IF (m%ifssep2 .GT. 0) WRITE(*, *) &
+    WRITE(*, *) 'SEPARATRIX FLUX SURFACE AT iFs=', m%ifssep(1,1)
+    IF (m%ifssep(1,2) .GT. 0) WRITE(*, *) &
 &                   'SECOND HALF OF CDN SEPARATRIX FLUX SURFACE AT iFs='&
-&                         , m%ifssep2
+&                         , m%ifssep(1,2)
 !
     CALL SUBEND()
     RETURN
