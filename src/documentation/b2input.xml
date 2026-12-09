@@ -8084,6 +8084,8 @@
 					List of core boundary segments, according to their numbering in the current /BOUNDARY/ namelist.
 					For cases with closed field lines, the code will attempt to build the array from the topology information available, i.e., it will contain the list of 'South' boundaries forming a closed contour.
 					For linear cases, in case a "core" type boundary condition is desired, then LCBS must be specified explicitly.
+					On a single-region grid without closed flux surfaces (linear or slab case), only the first 'South' boundary of the /BOUNDARY/ namelist (BCCHAR = 'S', or 'A' for a label-based boundary) can be declared as such an artificial core boundary.
+					It is then treated as a core boundary everywhere a core boundary is required or used: boundary conditions restricted to core boundaries (e.g. BCMOM = 15, BCPOT = 12), core averages, feedback, Eirene core recycling and the particle balance.
 				</description>
 			</switch>
 			<switch>

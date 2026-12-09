@@ -236,6 +236,7 @@ contains
         call output_ds_cv(mpg,geo,nomp,omp,icsepomp-1,'dsa',dsa,omp_pos(1:nomp))
       endif
       do i = 1, maxval(mpg%strDiv)
+        if (mpg%divFcP(i,2).le.0) cycle
         allocate(fclist(mpg%divFcP(i,2)))
         fclist(1:mpg%divFcp(i,2)) = &
      &   mpg%divFc(mpg%divFcP(i,1):mpg%divFcP(i,1)+mpg%divFcP(i,2)-1)
@@ -335,6 +336,7 @@ contains
             allocate(dsr(1:mpg%divFcP(i,2)), dsRT(1:mpg%divFcP(i,2)), dsRP(1:mpg%divFcP(i,2)))
           end if
           call output_ds_fc(geo,mpg%divFcP(i,2),fclist,mpg%ifdiv(i)-1,'dsr',dsr)
+          inquire(file='dsR', exist=file_exists)
           if (file_exists) then
             open(99,file='dsRT')
           else
@@ -2031,6 +2033,7 @@ contains
         call rwcdf(rw,ncid,'dsa',imap,dsa,iret)
       endif
       do k = 1, maxval(mpg%strDiv)
+        if (mpg%divFcP(k,2).le.0) cycle
         select case (k)
         case (1)
           allocate(fclist(mpg%divFcP(1,2)))
@@ -3463,7 +3466,8 @@ contains
       end if
     end do
     call xertst(i1.gt.0, 'No inner cell found!')
-    if(.not.mpg%cvOnClosedSurface(cvlist(i1))) then ! flip sign
+    if(.not.mpg%cvOnClosedSurface(cvlist(i1)).and. &
+       .not.mpg%nnreg(0).eq.1) then ! flip sign
       ds(1:nlist)=-ds(1:nlist)
     endif
     open(99,file=filename)
