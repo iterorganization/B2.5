@@ -23,9 +23,12 @@
      &          b2stbr_first_flight_sna0to1,
      &          b2stbr_first_flight_she0to3,b2stbr_first_flight_shi0to3,
 #endif
+#ifdef B25_EIRENE
      &          eirene_mc_papl_sna0to1, eirene_mc_pmpl_sna0to1,
      &          eirene_mc_pipl_sna0to1, eirene_mc_pppl_sna0to1,
-     &          eirene_mc_core_sna0to1, balance_netcdf
+     &          eirene_mc_core_sna0to1,
+#endif
+     &          balance_netcdf
 #endif
       use b2mod_subsys
 #ifdef B25_EIRENE
@@ -1197,7 +1200,7 @@ cxpb  plate_thickness.eq.0 means we are not doing full inventories
       if(switch%use_eirene.ne.0.and.switch%ank_mods.ne.0) then
 #ifdef B25_EIRENE
 c        write(*,*) 'Calling neutr_scl'
-        call neutr_scl(ns, mpg, geo, st, switch)
+        call neutr_scl(ns, mpg, st, switch)
 c        write(*,*) 'Called neutr_scl'
 #else
         call xerrab ('b2stbr not compiled with the B25_EIRENE option')

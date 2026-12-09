@@ -369,7 +369,9 @@ c      hz = 1.0_R8*(1.0_R8-fac_hz)+fac_hz*vol/hx/hy
           call write_b2fstate (nout(2), mpg%nCv, mpg%nFc, ns, state)
 
 *       ..also handle the averaged source file
-          call find_file('b2faveri', file_exists)
+*       (read_b2faveri_st reads b2faveri from the current directory;
+*        runs/Makefile copies it there from the convert directory)
+          inquire(file='b2faveri', exist=file_exists)
           if (file_exists) then
             call read_b2faveri_st ( nx, ny, ns)
             call run_av_init ( 0, mpg%nCv, ns, .false., .false.,
