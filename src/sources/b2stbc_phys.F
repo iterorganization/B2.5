@@ -275,7 +275,7 @@ c       call ipgeti ('b2stbc_average_pr', istyle_average_pr)         !srv 08.08.
        ! form single flux surface
        iCv1 = mpg%bcCv(mpg%bcCvP(ib,1),1)
        iCv2 = mpg%bcCv(mpg%bcCvP(ib,1),2)
-       if (mpg%cvOnClosedSurface(iCv2)) then
+       if (core_boundary(ib)) then
         do ibc = 1, mpg%bcCvP(ib,2)                                  ! loop over number of cells in the boundary
          iCv1 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)                    ! number of the guard cell
          iFc  = mpg%cvFc(mpg%cvFcP(iCv1,1))                          ! number of the guard cell face
@@ -662,7 +662,7 @@ cwdk  now need to recompute full diamagnetic component for ud
             call xertst(CONPAR(IS,IB,1).gt.0.0_R8,
      1       'BCCON = 1, CONPAR(,,1) !> 0')
             iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-            if (mpg%cvOnClosedSurface(iCv)) then
+            if (core_boundary(ib)) then
              if(is.eq.ismain.and.switch%use_astra.ne.0) then
 #ifdef ASTRA
               CONPAR(IS,IB,1) = neb_astra                             !srv 28.07.11
@@ -694,7 +694,7 @@ cwdk  now need to recompute full diamagnetic component for ud
      .       'BCCON =  2 : density gradient ',CONPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
             iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-            if (mpg%cvOnClosedSurface(iCv).and.ishigh)
+            if (core_boundary(ib).and.ishigh)
      >       call xertst (switch%ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 2')
           endif
@@ -755,7 +755,7 @@ cwdk  now need to recompute full diamagnetic component for ud
             call xertst(CONPAR(IS,IB,2).gt.0.0_R8,
      1       'BCCON = 4, CONPAR(,,2) !> 0')
             iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-            if (mpg%cvOnClosedSurface(iCv).and.ishigh)
+            if (core_boundary(ib).and.ishigh)
      .       call xertst (switch%ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 4')
           endif
@@ -818,7 +818,7 @@ cwdk      radial direction at N/S - unchanged for aligned grids)
      1      ' with const density on ',BCCHAR(IB),
      2      boundary_location(ib),' for species ',IS
            iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-           if (mpg%cvOnClosedSurface(iCv).and.ishigh)
+           if (core_boundary(ib).and.ishigh)
      >      call xertst (switch%ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 6')
           endif
@@ -968,7 +968,7 @@ cwdk      Total flux will be fine, possibly distributed somewhat differently...
             call xertst(CONPAR(IS,IB,1).ne.0.0_R8,
      1       'B2STBC -- BCCON=9, CONPAR(,,1) = 0')
             iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-            if (mpg%cvOnClosedSurface(iCv).and.ishigh)
+            if (core_boundary(ib).and.ishigh)
      >       call xertst (switch%ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 9')
           endif
@@ -1016,7 +1016,7 @@ cwdk      Total flux will be fine, possibly distributed somewhat differently...
      1       boundary_location(ib),
      2       ' for species ',IS
             iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-            if (mpg%cvOnClosedSurface(iCv).and.ishigh)
+            if (core_boundary(ib).and.ishigh)
      >       call xertst (switch%ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 10')
              call xertst (conpar(is,ib,2).ge.0.0_R8,                    !lkw 30.06.2022
@@ -1137,7 +1137,7 @@ cwdk      compatibility for E/W boundaries
      &      switch%ndes_sol).or.0.0_R8.eq.switch%nesepm_overshoot,
      1      'BCCON=12 coding incompatible with nesepm_overshoot!')
            iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-           if (mpg%cvOnClosedSurface(iCv).and.ishigh)
+           if (core_boundary(ib).and.ishigh)
      >      call xertst (switch%ionising_core.eq.0,
      .      'ionising_core switch usage inconsistent with BCCON = 12')
           endif
@@ -1350,7 +1350,7 @@ c   (ionising_core option)
      &       ' for drifts switched on ',CONPAR(IS,IB,1),' on ',
      1       BCCHAR(IB),boundary_location(ib),' for species ',IS
             iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-            if (mpg%cvOnClosedSurface(iCv).and.ishigh)
+            if (core_boundary(ib).and.ishigh)
      .       call xertst (switch%ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 15')
           endif
@@ -1397,7 +1397,7 @@ cwdk       * need to correct this BC for hybrid scheme
                 write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      1           boundary_location(ibw),' for species ',IS
                 iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-                call xertst(mpg%cvOnClosedSurface(iCv),
+                call xertst(core_boundary(ibw),
      .           'BCCON = 16 only applicable to core boundaries !')
               endif
               if((BCCHAR(IBW).EQ.'S'.or.BCCHAR(IBW).EQ.'A').and.
@@ -1583,7 +1583,7 @@ cwdk       * need to correct this BC for hybrid scheme
                 write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      1           boundary_location(ibw),' for species ',IS
                 iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-                call xertst(mpg%cvOnClosedSurface(iCv),
+                call xertst(core_boundary(ibw),
      .           'BCCON = 19 only applicable to core boundaries !')
               endif
               if((BCCHAR(IBW).EQ.'S'.or.BCCHAR(IBW).EQ.'A').and.
@@ -1735,7 +1735,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
             call xertst(CONPAR(IS,IB,1).gt.0.0_R8,
      1       'BCCON = 1, CONPAR(,,1) !> 0')
             iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-            if (mpg%cvOnClosedSurface(iCv).and.ishigh)
+            if (core_boundary(ib).and.ishigh)
      >       call xertst (switch%ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 20')
           endif
@@ -1785,7 +1785,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
                 write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .           boundary_location(ibw),' for species ',IS
                 iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-                call xertst(mpg%cvOnClosedSurface(iCv),
+                call xertst(core_boundary(ibw),
      .           'BCCON = 21 only applicable to core boundaries !')
                 call xertst(CONPAR(IS,IB,1).gt.0.0_R8,
      1           'BCCON = 21, CONPAR(,,1) !> 0')
@@ -1826,7 +1826,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
      .        'ionising_core switch usage inconsistent with BCCON = 21')
           endif
           IF ((BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).eq.'A').and.
-     &         mpg%cvOnClosedSurface(mpg%bcCv(mpg%bcCvP(ibw,1),2))) THEN
+     &         core_boundary(ibw)) THEN
             if (.not.once_bccon(is)) then
               if(is.eq.ismain.and.switch%use_astra.ne.0) then
 #ifdef ASTRA
@@ -1898,7 +1898,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
                 write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .           boundary_location(ibw),' for species ',IS
                 iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-                call xertst(mpg%cvOnClosedSurface(iCv),
+                call xertst(core_boundary(ibw),
      .           'BCCON = 22 only applicable to core boundaries !')
                 if (bceni(ibw).ne.23.and.bceni(ibw).ne.24) then
                   write(0,*) 'Should use BCCON(IS,IB).EQ.22 '//
@@ -2031,7 +2031,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
                 write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .           boundary_location(ibw),' for species ',IS
                 iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-                call xertst(mpg%cvOnClosedSurface(iCv),
+                call xertst(core_boundary(ibw),
      .           'BCCON = 23 only applicable to core boundaries !')
                 call xertst(CONPAR(IS,IBW,1).ge.0.0_R8,
      1           'BCCON = 23, CONPAR(,,1) < 0')
@@ -2186,9 +2186,9 @@ cxpb  Add contribution from Eirene core boundary fluxes
             call xertst(CONPAR(is,ib,2).gt.0.0_R8,
      &       'faulty parameter conpar2')
             iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-            call xertst(mpg%cvOnClosedSurface(iCv),
+            call xertst(core_boundary(ib),
      .       'BCCON = 24 only applicable to core boundaries !')
-            if (mpg%cvOnClosedSurface(iCv).and.ishigh)
+            if (core_boundary(ib).and.ishigh)
      >       call xertst (switch%ionising_core.eq.0,
      .        'ionising_core switch usage inconsistent with BCCON = 24')
           endif
@@ -2284,7 +2284,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
                 write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .           boundary_location(ibw),' for species ',IS
                 iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-                call xertst(mpg%cvOnClosedSurface(iCv),
+                call xertst(core_boundary(ibw),
      .           'BCCON = 25 only applicable to core boundaries !')
                 call xertst(CONPAR(IS,IBW,1).gt.0.0_R8,
      1           'BCCON = 25, CONPAR(,,1) !> 0')
@@ -2384,7 +2384,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
                 write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .           boundary_location(ibw),' for species ',IS
                 iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-                call xertst(mpg%cvOnClosedSurface(iCv),
+                call xertst(core_boundary(ibw),
      .           'BCCON = 26 only applicable to core boundaries !')
                 if (bceni(ibw).ne.26.and.bceni(ibw).ne.27) then
                   write(0,*) 'Should use BCCON(IS,IB).EQ.26 '//
@@ -2506,7 +2506,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
                 write(*,'(a,a,a,a,i3)') ' on ', BCCHAR(IBW),
      .           boundary_location(ibw),' for species ',IS
                 iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-                call xertst(mpg%cvOnClosedSurface(iCv),
+                call xertst(core_boundary(ibw),
      .           'BCCON = 27 only applicable to core boundaries !')
                 call xertst(CONPAR(IS,IBW,1).ge.0.0_R8,
      1           'BCCON = 27, CONPAR(,,1) < 0')
@@ -2660,7 +2660,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
           if(ncall_b2stbc_phys.eq.0) then
             do ibc = 1, mpg%bcCvP(ib,2)
              iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-             call xertst(mpg%cvOnClosedSurface(iCv),
+             call xertst(core_boundary(ib),
      .        'BCCON=28 intended for core boundaries only!')
             enddo
             if(is.eq.ismain.and.switch%use_astra.ne.0) then
@@ -2686,7 +2686,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
            ! implicit assumption at the moment: first ring in the
            ! core is a 'structured grid' ring with quad cells
            iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-           if (mpg%cvOnClosedSurface(iCv)) then
+           if (core_boundary(ib0)) then
             do ibc0 = 1, mpg%bcCvP(ib0,2)                               ! loop over number of cells in the boundary
              iCv1 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,1)                 ! number of the guard cell
              iCv2 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,2)                 ! number of the domain cell
@@ -2718,7 +2718,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
           if(ncall_b2stbc_phys.eq.0) then
             do ibc = 1, mpg%bcCvP(ib,2)
              iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-             call xertst(mpg%cvOnClosedSurface(iCv),
+             call xertst(core_boundary(ib),
      .        'BCCON=29 intended for core boundaries only!')
             enddo
           endif
@@ -2734,7 +2734,7 @@ cxpb  Add contribution from Eirene core boundary fluxes
            ! implicit assumption at the moment: first ring in the
            ! core is a 'structured grid' ring with quad cells
            iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-           if (mpg%cvOnClosedSurface(iCv)) then
+           if (core_boundary(ib0)) then
             if (bccon(is,ib0).ne.29)
      .        call xerrab ('BCCON=29: incompatible core BCs')
             do ibc0 = 1, mpg%bcCvP(ib0,2)                               ! loop over number of cells in the boundary
@@ -3331,7 +3331,7 @@ cwdk      radial direction at N/S - unchanged for aligned grids)
      &       ' of poloidal coordinate ',MOMPAR(IS,IB,1),
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
             iCv = mpg%bcCv(mpg%bcCvP(ib,1),2)
-            call xertst(mpg%cvOnClosedSurface(iCv),
+            call xertst(core_boundary(ib),
      .       'BCMOM = 15 only applicable to core boundaries !')
           endif
           IF(BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).EQ.'A') THEN
@@ -3360,7 +3360,7 @@ cwdk      radial direction at N/S - unchanged for aligned grids)
      1       ' on ',BCCHAR(IB),boundary_location(ib),' for species ',IS
            do ibc = 1, mpg%bcCvP(ib,2)
             iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-            call xertst(mpg%cvOnClosedSurface(iCv),
+            call xertst(core_boundary(ib),
      .       'BCMOM=16 intended for core boundaries only!')
            enddo
           endif
@@ -3373,7 +3373,7 @@ cwdk      radial direction at N/S - unchanged for aligned grids)
            ! implicit assumption at the moment: first ring in the
            ! core is a 'structured grid' ring with quad cells
            iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-           if (mpg%cvOnClosedSurface(iCv)) then
+           if (core_boundary(ib0)) then
             do ibc0 = 1, mpg%bcCvP(ib0,2)                               ! loop over number of cells in the boundary
              iCv1 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,1)                 ! number of the guard cell
              iCv2 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,2)                 ! number of the domain cell
@@ -4511,7 +4511,7 @@ cwdk    Todo: corrections for BCCON.ne.14
                 write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                    boundary_location(ibw)
                 iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-                call xertst(mpg%cvOnClosedSurface(iCv),
+                call xertst(core_boundary(ibw),
      .           'BCENE = 16 only applicable to core boundaries !')
                 call xertst(enepar(ibw,1).ne.0.0_R8,
      .           'faulty parameter enepar1')
@@ -4833,7 +4833,7 @@ cwdk    Todo: corrections for BCCON.ne.14
           call xertst(enepar(ib,1).ne.0.0_R8,
      1     'faulty parameter enepar1')
           iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-          call xertst(mpg%cvOnClosedSurface(iCv),
+          call xertst(core_boundary(ibw),
      .     'BCENE = 21 only applicable to core boundaries !')
         endif
         IF (BCCHAR(IB).EQ.'S'.or.BCCHAR(IB).EQ.'A')
@@ -4904,7 +4904,7 @@ cwdk     * need to correct this BC for hybrid scheme
         if(ncall_b2stbc_phys.eq.0) then
           do ibc = 1, mpg%bcCvP(ib,2)
            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-           call xertst(mpg%cvOnClosedSurface(iCv),
+           call xertst(core_boundary(ib),
      .      'BCENE=23 intended for core boundaries only!')
           enddo
           IF(switch%use_astra.ne.0) THEN
@@ -4925,7 +4925,7 @@ cwdk     * need to correct this BC for hybrid scheme
          ! implicit assumption at the moment: first ring in the
          ! core is a 'structured grid' ring with quad cells
          iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-         if (mpg%cvOnClosedSurface(iCv)) then
+         if (core_boundary(ib0)) then
           do ibc0 = 1, mpg%bcCvP(ib0,2)                                 ! loop over number of cells in the boundary
            iCv1 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,1)                   ! number of the guard cell
            iCv2 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,2)                   ! number of the domain cell
@@ -4954,7 +4954,7 @@ cwdk     * need to correct this BC for hybrid scheme
         if(ncall_b2stbc_phys.eq.0) then
           do ibc = 1, mpg%bcCvP(ib,2)
            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-           call xertst(mpg%cvOnClosedSurface(iCv),
+           call xertst(core_boundary(ib),
      .      'BCENE=24 intended for core boundaries only!')
           enddo
           write(*,'(a,1p,g14.7,a,a,a)')
@@ -4975,7 +4975,7 @@ cwdk     * need to correct this BC for hybrid scheme
          ! implicit assumption at the moment: first ring in the
          ! core is a 'structured grid' ring with quad cells
          iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-         if (mpg%cvOnClosedSurface(iCv)) then
+         if (core_boundary(ib0)) then
           if (bcene(ib0).ne.24)
      .      call xerrab ('BCENE=24: incompatible core BCs')
           do ibc0 = 1, mpg%bcCvP(ib0,2)                                 ! loop over number of cells in the boundary
@@ -6126,7 +6126,7 @@ cwdk    Todo: corrections for BCCON.ne.14
                 write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                   boundary_location(ibw)
                 iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-                call xertst(mpg%cvOnClosedSurface(iCv),
+                call xertst(core_boundary(ibw),
      .           'BCENI = 16 only applicable to core boundaries !')
                 call xertst(enipar(ibw,1).ne.0,
      &           'faulty parameter enipar1')
@@ -6486,7 +6486,7 @@ cwdk     * need to correct this BC for hybrid scheme
               write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                  boundary_location(ibw)
               iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-              call xertst(mpg%cvOnClosedSurface(iCv),
+              call xertst(core_boundary(ibw),
      .         'BCENI = 23 only applicable to core boundaries !')
               call xertst(switch%use_astra.ne.0.or.
      .         ENIPAR(IB,1).eq.ENIPAR(IBW,1),
@@ -6566,7 +6566,7 @@ cwdk     * need to correct this BC for hybrid scheme
                   iCv1 = mpg%bcCv(mpg%bcCvP(ibw,1)+ibc-1,1)
                   iCv2 = mpg%bcCv(mpg%bcCvP(ibw,1)+ibc-1,2)
                   iFc  = mpg%cvFc(mpg%cvFcP(iCv1,1))
-                  if (mpg%cvOnClosedSurface(iCv2)) then
+                  if (core_boundary(ibw)) then
                     srw%shi0(iCv1,0) = srw%shi0(iCv1,0) +
      &                VBIG*NE00*(ENIPAR(IBW,1)*EV
      &                 +(pl%ti(iCv2)-t1)*t1*t2/t3/ENIPAR(IBW,1)/EV)
@@ -6602,7 +6602,7 @@ cwdk     * need to correct this BC for hybrid scheme
               write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                  boundary_location(ibw)
               iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-              call xertst(mpg%cvOnClosedSurface(iCv),
+              call xertst(core_boundary(ibw),
      .         'BCENI = 24 only applicable to core boundaries !')
               call xertst(enipar(ibw,1).ne.0,'faulty parameter enipar1')
               if (.not.(bccon(ismain,ib).eq.21 .or.
@@ -6776,7 +6776,7 @@ cwdk     * need to correct this BC for hybrid scheme
               write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                  boundary_location(ibw)
               iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-              call xertst(mpg%cvOnClosedSurface(iCv),
+              call xertst(core_boundary(ibw),
      .         'BCENI = 26 only applicable to core boundaries !')
               call xertst(switch%use_astra.ne.0.or.
      .                                   ENIPAR(IBW,1).gt.0.0_R8,
@@ -6829,7 +6829,7 @@ cwdk     * need to correct this BC for hybrid scheme
                   iCv1 = mpg%bcCv(mpg%bcCvP(ibw,1)+ibc-1,1)
                   iCv2 = mpg%bcCv(mpg%bcCvP(ibw,1)+ibc-1,2)
                   iFc  = mpg%cvFc(mpg%cvFcP(iCv1,1))
-                  if (mpg%cvOnClosedSurface(iCv2)) then
+                  if (core_boundary(ibw)) then
                     srw%shi0(iCv1,0) =
      &                VBIG*NE00*(ENIPAR(IBW,1)*EV+(pl%ti(iCv2)-t1))
      &               *geo%fcS(iFc)
@@ -6864,7 +6864,7 @@ cwdk     * need to correct this BC for hybrid scheme
               write(*,'(a,a,a)') ' on ',BCCHAR(IBW),
      .                                  boundary_location(ibw)
               iCv = mpg%bcCv(mpg%bcCvP(ibw,1),2)
-              call xertst(mpg%cvOnClosedSurface(iCv),
+              call xertst(core_boundary(ibw),
      .         'BCENI = 27 only applicable to core boundaries !')
               call xertst(enipar(ibw,1).ne.0,'faulty parameter enipar1')
             endif
@@ -6967,7 +6967,7 @@ cwdk     * need to correct this BC for hybrid scheme
         if(ncall_b2stbc_phys.eq.0) then
           do ibc = 1, mpg%bcCvP(ib,2)
            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-           call xertst(mpg%cvOnClosedSurface(iCv),
+           call xertst(core_boundary(ib),
      .      'BCENI=28 intended for core boundaries only!')
           enddo
           IF(switch%use_astra.ne.0) THEN
@@ -6988,7 +6988,7 @@ cwdk     * need to correct this BC for hybrid scheme
          ! implicit assumption at the moment: first ring in the
          ! core is a 'structured grid' ring with quad cells
          iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-         if (mpg%cvOnClosedSurface(iCv)) then
+         if (core_boundary(ib0)) then
           do ibc0 = 1, mpg%bcCvP(ib0,2)                                 ! loop over number of cells in the boundary
            iCv1 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,1)                   ! number of the guard cell
            iCv2 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,2)                   ! number of the domain cell
@@ -7017,7 +7017,7 @@ cwdk     * need to correct this BC for hybrid scheme
         if(ncall_b2stbc_phys.eq.0) then
           do ibc = 1, mpg%bcCvP(ib,2)
            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-           call xertst(mpg%cvOnClosedSurface(iCv),
+           call xertst(core_boundary(ib),
      .      'BCENI=29 intended for core boundaries only!')
           enddo
           write(*,'(a,1p,g14.7,a,a,a)')
@@ -7038,7 +7038,7 @@ cwdk     * need to correct this BC for hybrid scheme
          ! implicit assumption at the moment: first ring in the
          ! core is a 'structured grid' ring with quad cells
          iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-         if (mpg%cvOnClosedSurface(iCv)) then
+         if (core_boundary(ib0)) then
           if (bceni(ib0).ne.29)
      .      call xerrab ('BCENI=29: incompatible core BCs')
           do ibc0 = 1, mpg%bcCvP(ib0,2)                                 ! loop over number of cells in the boundary
@@ -7536,7 +7536,7 @@ c code here is a part of code from 50000 for istyle_cur_contr_on_S_and_N.eq.1
           else
            do ibc = 1, mpg%bcCvP(ib,2)
             iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-            call xertst(mpg%cvOnClosedSurface(iCv),
+            call xertst(core_boundary(ib),
      .       'BCPOT=12 intended for core boundaries only!')
            enddo
           endif
@@ -7619,7 +7619,7 @@ c code here is a part of code from 50000 for istyle_cur_contr_on_S_and_N.eq.1
            ! implicit assumption at the moment: first ring in the
            ! core is a 'structured grid' ring with quad cells
            iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-           if (mpg%cvOnClosedSurface(iCv)) then
+           if (core_boundary(ib0)) then
             if (bcpot(ib0).ne.12)
      .        call xerrab ('BCPOT=12: incompatible core BCs')
             do ibc0 = 1, mpg%bcCvP(ib0,2)                               ! loop over number of cells in the boundary
@@ -7674,7 +7674,7 @@ c code here is a part of code from 50000 for istyle_cur_contr_on_S_and_N.eq.1
           else
            do ibc = 1, mpg%bcCvP(ib,2)
             iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-            call xertst(.not.mpg%cvOnClosedSurface(iCv),
+            call xertst(.not.core_boundary(ib),
      .       'BCPOT=13 not intended for core boundaries!')
            enddo
           endif
@@ -7973,7 +7973,7 @@ c end of implementation
      1     BCCHAR(IB),boundary_location(ib)
           do ibc = 1, mpg%bcCvP(ib,2)
            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-           call xertst(mpg%cvOnClosedSurface(iCv),
+           call xertst(core_boundary(ib),
      .      'BCPOT=22 intended for core boundaries only!')
           enddo
         endif
@@ -7986,7 +7986,7 @@ c end of implementation
          ! implicit assumption at the moment: first ring in the
          ! core is a 'structured grid' ring with quad cells
          iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-         if (mpg%cvOnClosedSurface(iCv)) then
+         if (core_boundary(ib0)) then
           do ibc0 = 1, mpg%bcCvP(ib0,2)                                 ! loop over number of cells in the boundary
            iCv1 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,1)                   ! number of the guard cell
            iCv2 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,2)                   ! number of the domain cell
@@ -8020,7 +8020,7 @@ c end of implementation
      1     BCCHAR(IB),boundary_location(ib)
           do ibc = 1, mpg%bcCvP(ib,2)
            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-           call xertst(mpg%cvOnClosedSurface(iCv),
+           call xertst(core_boundary(ib),
      .      'BCPOT=23 intended for core boundaries only!')
           enddo
         endif
@@ -8037,7 +8037,7 @@ c end of implementation
          ! implicit assumption at the moment: first ring in the
          ! core is a 'structured grid' ring with quad cells
          iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-         if (mpg%cvOnClosedSurface(iCv)) then
+         if (core_boundary(ib0)) then
           if (bcpot(ib0).ne.23)
      .      call xerrab ('BCPOT=23: incompatible core BCs')
           do ibc0 = 1, mpg%bcCvP(ib0,2)                                 ! loop over number of cells in the boundary
@@ -8355,7 +8355,7 @@ c end of implementation
       subroutine b2stbc_phys_enk(ib)
       implicit none
       integer ib, ibc, ib0, ibc0, is
-      integer iCv, iCv1, iCv2, iFc, iVx1, iVx2
+      integer iCv1, iCv2, iFc, iVx1, iVx2
       real (kind=R8) :: cs, t0, t1, t2, t3, t4, totpar, totflux
       real (kind=R8), external :: intvertex_s
 
@@ -8429,8 +8429,7 @@ cwdk    Tmp: in "connector" direction - ok for orthogonal grids
       case (6)
         if(ncall_b2stbc_phys.eq.0) then
           do ibc = 1, mpg%bcCvP(ib,2)
-           iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-           call xertst(mpg%cvOnClosedSurface(iCv),
+           call xertst(core_boundary(ib),
      .      'BCENK=6 intended for core boundaries only!')
           enddo
           write(*,'(a,1p,g14.7,a,a,a)')
@@ -8445,8 +8444,7 @@ cwdk    Tmp: in "connector" direction - ok for orthogonal grids
          ! form single flux surface
          ! implicit assumption at the moment: first ring in the
          ! core is a 'structured grid' ring with quad cells
-         iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-         if (mpg%cvOnClosedSurface(iCv)) then
+         if (core_boundary(ib0)) then
           if (bcenk(ib0).ne.6)
      .     call xerrab ('BCENK=6: incompatible core BCs')
           do ibc0 = 1, mpg%bcCvP(ib0,2)                              ! loop over number of cells in the boundary
@@ -8480,8 +8478,7 @@ cwdk    Tmp: in "connector" direction - ok for orthogonal grids
       case (7)
         if(ncall_b2stbc_phys.eq.0) then
           do ibc = 1, mpg%bcCvP(ib,2)
-            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-            call xertst(mpg%cvOnClosedSurface(iCv),
+            call xertst(core_boundary(ib),
      .       'BCENK=7 intended for core boundaries only!')
           enddo
           write(*,'(a,1p,g14.7,a,a,a)')
@@ -8496,8 +8493,7 @@ cwdk    Tmp: in "connector" direction - ok for orthogonal grids
          ! form single flux surface
          ! implicit assumption at the moment: first ring in the
          ! core is a 'structured grid' ring with quad cells
-         iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-         if (mpg%cvOnClosedSurface(iCv)) then
+         if (core_boundary(ib0)) then
           if (bcenk(ib0).ne.7)
      .     call xerrab ('BCENK=7: incompatible core BCs')
           do ibc0 = 1, mpg%bcCvP(ib0,2)                              ! loop over number of cells in the boundary
@@ -8635,8 +8631,7 @@ cwdk    Todo: corrections for BCCON.ne.14
       case (16)
         if(ncall_b2stbc_phys.eq.0) then
           do ibc = 1, mpg%bcCvP(ib,2)
-            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-            call xertst(mpg%cvOnClosedSurface(iCv),
+            call xertst(core_boundary(ib),
      .       'BCENK=16 intended for core boundaries only!')
           enddo
           write(*,'(a,1p,g14.7,a,a,a)')
@@ -8653,8 +8648,7 @@ cwdk    Todo: corrections for BCCON.ne.14
         ! form single flux surface
         ! implicit assumption at the moment: first ring in the
         ! core is a 'structured grid' ring with quad cells
-          iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-          if (mpg%cvOnClosedSurface(iCv)) then
+          if (core_boundary(ib0)) then
             do ibc0 = 1, mpg%bcCvP(ib0,2)                            ! loop over number of cells in the boundary
               iCv1 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,1)             ! number of the guard cell
               iCv2 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,2)             ! number of the domain cell
@@ -8682,8 +8676,7 @@ cwdk    Todo: corrections for BCCON.ne.14
       case (17)
         if(ncall_b2stbc_phys.eq.0) then
           do ibc = 1, mpg%bcCvP(ib,2)
-            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-            call xertst(mpg%cvOnClosedSurface(iCv),
+            call xertst(core_boundary(ib),
      .       'BCENK=17 intended for core boundaries only!')
           enddo
           write(*,'(a,1p,g14.7,a,a,a)')
@@ -8703,8 +8696,7 @@ cwdk    Todo: corrections for BCCON.ne.14
         ! form single flux surface
         ! implicit assumption at the moment: first ring in the
         ! core is a 'structured grid' ring with quad cells
-          iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-          if (mpg%cvOnClosedSurface(iCv)) then
+          if (core_boundary(ib0)) then
             if (bcenk(ib0).ne.17)
      .       call xerrab ('BCENK=17: incompatible core BCs')
             do ibc0 = 1, mpg%bcCvP(ib0,2)                            ! loop over number of cells in the boundary
@@ -8759,7 +8751,7 @@ cwdk    Todo: corrections for BCCON.ne.14
       subroutine b2stbc_phys_enz(ib)
       implicit none
       integer ib, ibc, ib0, ibc0, is
-      integer iCv, iCv1, iCv2, iFc, iVx1, iVx2
+      integer iCv1, iCv2, iFc, iVx1, iVx2
       real (kind=R8) :: cs, t0, t1, t2
       real (kind=R8), external :: intvertex_s
 
@@ -8934,8 +8926,7 @@ cwdk    Todo: corrections for BCCON.ne.14
       case (16)
         if(ncall_b2stbc_phys.eq.0) then
           do ibc = 1, mpg%bcCvP(ib,2)
-            iCv = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)
-            call xertst(mpg%cvOnClosedSurface(iCv),
+            call xertst(core_boundary(ib),
      .       'BCENZ=16 intended for core boundaries only!')
           enddo
           write(*,'(a,1p,g14.7,a,a,a)')
@@ -8952,8 +8943,7 @@ cwdk    Todo: corrections for BCCON.ne.14
          ! form single flux surface
          ! implicit assumption at the moment: first ring in the
          ! core is a 'structured grid' ring with quad cells
-         iCv = mpg%bcCv(mpg%bcCvP(ib0,1),2)
-         if (mpg%cvOnClosedSurface(iCv)) then
+         if (core_boundary(ib0)) then
           do ibc0 = 1, mpg%bcCvP(ib0,2)                              ! loop over number of cells in the boundary
            iCv1 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,1)                ! number of the guard cell
            iCv2 = mpg%bcCv(mpg%bcCvP(ib0,1)+ibc0-1,2)                ! number of the domain cell

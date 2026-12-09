@@ -2846,7 +2846,7 @@ cxpb size is changed in b2mod_dimensions
         do iCv1 = mpg%nCi+1, nCv
           iFc = mpg%cvFc(mpg%cvFcP(iCv1,1))
           iCv = min(mpg%fcCv(iFc,1),mpg%fcCv(iFc,2))
-          if(mpg%cvOnClosedSurface(iCv)) then
+          if(core_boundary_face(mpg,iFc)) then
             if (switch%mdf_fnb.ne.0) then
               sna_core = sna_core + dv%fna_mdf(iFc,1,is)
             else
@@ -2944,7 +2944,7 @@ cxpb size is changed in b2mod_dimensions
         do iCv1 = mpg%nCi+1, nCv
           iFc = mpg%cvFc(mpg%cvFcP(iCv1,1))
           iCv = min(mpg%fcCv(iFc,1),mpg%fcCv(iFc,2))
-          if(mpg%cvOnClosedSurface(iCv)) then
+          if(core_boundary_face(mpg,iFc)) then
             if (switch%mdf_fnb.ne.0) then
               sna_core = sna_core + dv%fna_mdf(iFc,1,is)
             else
