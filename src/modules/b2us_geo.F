@@ -454,7 +454,7 @@
       type (switches), intent (in) :: switch
       type (mapping), intent (inout) :: mpg
       type (geometry), intent (inout) :: gm
-      integer :: i, j, k, l, nCv, nFc, nVx, nFx,
+      integer :: i, j, k, l, kmax, nCv, nFc, nVx, nFx,
      &           iCv, iFc, iVx, inCv, iXpt, iFc1, iFc2, iVx1, iVx2, iFt,
      &           inv_dist(mpg%nVx)
       integer :: count_up, count_down, count_eq
@@ -1177,7 +1177,12 @@
         do j = mpg%divFcP(i,1), mpg%divFcP(i,1)+mpg%divFcP(i,2)-1
           iVx1 = mpg%fcVx(mpg%divFc(j),1)
           iVx2 = mpg%fcVx(mpg%divFc(j),2)
-          do k = 1, max(mpg%nTgc,mpg%nStr)
+          if (mpg%nXpt.gt.0) then
+            kmax = mpg%nXpt
+          else
+            kmax = max(mpg%nTgc,mpg%nStr)
+          end if
+          do k = 1, kmax
             do l = mpg%strVxP(k,1), mpg%strVxP(k,1)+mpg%strVxP(k,2)-1
               if (iVx1.eq.mpg%strVx(l)) then
                 if((gm%psi_increasing .and.
@@ -1515,14 +1520,17 @@
           if (fccount.eq.4) then
             mpg%nXpt = mpg%nXpt + 1
             indXpt(mpg%nXpt) = iVx
+            duplicate = .false.
             do i = mpg%vxCvP(iVx,1),
      &             mpg%vxCvP(iVx,1) + mpg%vxCvP(iVx,2) - 1
               iCv = mpg%vxCv(i)
               if (mpg%cvOnClosedSurface(iCv)) then
-                if (mpg%iactive.eq.0) then
+                if (mpg%iactive.eq.0 .and. .not.duplicate) then
                   mpg%iactive = mpg%nXpt
-                else if (mpg%iinactive.eq.0) then
+                  duplicate = .true.
+                else if (mpg%iinactive.eq.0 .and. .not.duplicate) then
                   mpg%iinactive = mpg%nXpt
+                  duplicate = .true.
                 end if
               end if
             end do
