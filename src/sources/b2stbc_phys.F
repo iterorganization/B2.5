@@ -954,6 +954,7 @@ cwdk      Total flux will be fine, possibly distributed somewhat differently...
           US = 0.0_R8
           do ibc = 1, mpg%bcCvP(ib,2)
             iCv1 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,1)                   ! number of the guard cell
+            iCv2 = mpg%bcCv(mpg%bcCvP(ib,1)+ibc-1,2)                   ! number of the corresponding domain cell
             iFc  = mpg%cvFc(mpg%cvFcP(iCv1,1))                         ! number of the guard cell face
             US   = US + geo%fcS(iFc)
           enddo
@@ -979,7 +980,7 @@ cwdk      Total flux will be fine, possibly distributed somewhat differently...
           ! ionising core options
           if ((switch%ionising_core.ne.0.or.
      &         switch%afn_ionising_core.ne.0)                              ! if ionizing core activated
-     &        .and.mpg%cvOnClosedSurface(iCv1)) then                       ! if the last guard cell belongs to a closed surface
+     &        .and.mpg%cvOnClosedSurface(iCv2)) then                       ! if the last guard cell belongs to a closed surface
             if (switch%afn_ionising_core.eq.1) then                        ! with AFN conpar(is,ib,3) must be computed here, with Eirene it is done in b2mod_eirene
 
               core_flux=0.0_R8

@@ -2697,8 +2697,8 @@ c b2mndt
      &  'faulty internal parameter nstg_aresmo')
       call xertst (0.0_R8.le.s%b2mndt_rxf.and.s%b2mndt_rxf.le.1.0_R8,
      &  'faulty internal parameter rxf')
-      call xertst (1.eq.s%b2mndt_style.or.s%b2mndt_style.eq.2
-     &  .or.s%b2mndt_style.eq.3, 'b2mndt_style should be 1 or 2 or 3')
+      call xertst (1.eq.s%b2mndt_style.or.s%b2mndt_style.eq.2,
+     &  'b2mndt_style should be 1 or 2')
       call xertst (s%b2mndt_ckn.eq.1.or.s%b2mndt_ckn.eq.2,
      &  'b2mndt_ckn should be 1 or 2')
       call xertst (s%b2mndt_bdf.eq.1.or.s%b2mndt_bdf.eq.2,
