@@ -4917,6 +4917,7 @@
 					mode.eq.0 : geometric averaging
 					mode.eq.1 : arithmetic averaging (SOLPS5.0 formulation)
 					mode.eq.2 : arithmetic averaging (SOLPS4.0 formulation)
+					mode.eq.3 : arithmetic averaging (drift formulation)
 				</description>
 			</switch>
 			<switchgroup>

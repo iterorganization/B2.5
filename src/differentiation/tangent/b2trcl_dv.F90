@@ -1184,16 +1184,17 @@ SUBROUTINE B2TRCL_DV(ncv, nfc, nvx, ns, nscx, iscx, ismain, switch, &
   END IF
 !srv 16.06.08 }
 !
+!   .. pre-compute poloidal differences of te, ti
+  dted = 0.D0
+  wrkvd = 0.D0
+  CALL DIFF_P_DV(ncv, nfc, nvx, 0, geo, mpg, mpgd, pl%te, pld%te, wrkv&
+&            , wrkvd, dte, dted, nbdirs)
+  dtid = 0.D0
+  CALL DIFF_P_DV(ncv, nfc, nvx, 0, geo, mpg, mpgd, pl%ti, pld%ti, wrkv&
+&            , wrkvd, dti, dtid, nbdirs)
+!
   IF (switch%conductive_limit .NE. 0) THEN
 !srv 16.06.08 {
-!   .. pre-compute poloidal differences of te, ti
-    dted = 0.D0
-    wrkvd = 0.D0
-    CALL DIFF_P_DV(ncv, nfc, nvx, 0, geo, mpg, mpgd, pl%te, pld%te, wrkv&
-&            , wrkvd, dte, dted, nbdirs)
-    dtid = 0.D0
-    CALL DIFF_P_DV(ncv, nfc, nvx, 0, geo, mpg, mpgd, pl%ti, pld%ti, wrkv&
-&            , wrkvd, dti, dtid, nbdirs)
 !   .. apply the conductive limit of parallel electron heat flux      !srv 03.06.03 {
     IF (cflim(0) .NE. 0.0_R8) THEN
       DO ifc=1,nfc
@@ -1392,9 +1393,6 @@ SUBROUTINE B2TRCL_DV(ncv, nfc, nvx, ns, nscx, iscx, ismain, switch, &
         END IF
       END DO
     END IF
-  ELSE
-    wrkvd = 0.D0
-    dted = 0.D0
   END IF
 !   ..apply flux limit to calf                                        !srv 13.01.17 {
   IF (switch%b2sigp_style .NE. 2) THEN
@@ -2428,11 +2426,12 @@ SUBROUTINE B2TRCL_NODIFF(ncv, nfc, nvx, ns, nscx, iscx, ismain, switch, &
   END IF
 !srv 16.06.08 }
 !
+!   .. pre-compute poloidal differences of te, ti
+  CALL DIFF_P_NODIFF(ncv, nfc, nvx, 0, geo, mpg, pl%te, wrkv, dte)
+  CALL DIFF_P_NODIFF(ncv, nfc, nvx, 0, geo, mpg, pl%ti, wrkv, dti)
+!
   IF (switch%conductive_limit .NE. 0) THEN
 !srv 16.06.08 {
-!   .. pre-compute poloidal differences of te, ti
-    CALL DIFF_P_NODIFF(ncv, nfc, nvx, 0, geo, mpg, pl%te, wrkv, dte)
-    CALL DIFF_P_NODIFF(ncv, nfc, nvx, 0, geo, mpg, pl%ti, wrkv, dti)
 !   .. apply the conductive limit of parallel electron heat flux      !srv 03.06.03 {
     IF (cflim(0) .NE. 0.0_R8) THEN
       DO ifc=1,nfc
