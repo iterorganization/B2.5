@@ -535,10 +535,10 @@ contains
     type(mapping), intent(in) :: mpg
     type(geometry), intent(in) :: geo
     integer, intent(in) :: object
-    integer :: i, j, iCv, nActive
+    integer :: i, j, k, iCv, iCv1, iCv2, iFs, nActive
     real(kind=R8) :: Xpsi_active, Xpsi_snowflake
-    logical :: active, is_above_plasma
-    logical, allocatable :: is_active(:)
+    logical :: active, is_above_plasma, sf_minus
+    logical, allocatable :: is_active(:), is_sol(:)
     external xerrab, xertst
 
     call xertst ( object.eq.1.or.object.eq.2, 'incorrect object setting in geometryId')
@@ -634,6 +634,60 @@ contains
             end if
             return
         end if
+        ! psi cannot tell the two X-points apart (e.g. grids imported from
+        ! gridue files carry no psi): use the topology instead.
+        ! The main-SOL regions are those of the open cells facing a closed
+        ! cell across the separatrix (there can be several, as the
+        ! separatrix runs from one strike point to the other).
+        ! The secondary X-point lies in the SOL (snowflake minus) if its
+        ! separatrix has a face bordering a cell of a main-SOL region,
+        ! else in the private flux region (snowflake plus).
+        allocate(is_sol(minval(mpg%cvReg(1:mpg%nCi)):maxval(mpg%cvReg(1:mpg%nCi))))
+        is_sol = .false.
+        do k = 1, 2
+          iFs = mpg%iFssep(1,k)
+          if (iFs.le.0) cycle
+          do i = mpg%fsFcP(iFs,1), mpg%fsFcP(iFs,1) + mpg%fsFcP(iFs,2) - 1
+            iCv1 = mpg%fcCv(mpg%fsFc(i),1)
+            iCv2 = mpg%fcCv(mpg%fsFc(i),2)
+            if (iCv1.gt.mpg%nCi .or. iCv2.gt.mpg%nCi) cycle
+            if (mpg%cvOnClosedSurface(iCv1).eqv..true. .and. &
+              & mpg%cvOnClosedSurface(iCv2).eqv..false.) is_sol(mpg%cvReg(iCv2)) = .true.
+            if (mpg%cvOnClosedSurface(iCv2).eqv..true. .and. &
+              & mpg%cvOnClosedSurface(iCv1).eqv..false.) is_sol(mpg%cvReg(iCv1)) = .true.
+          end do
+        end do
+        call xertst ( any(is_sol) .and. &
+          & (mpg%iFssep(2,1).gt.0 .or. mpg%iFssep(2,2).gt.0), &
+          & 'b2mod_connectivity.geometryId: no psi and cannot locate snowflake X-point' )
+        sf_minus = .false.
+        do k = 1, 2
+          iFs = mpg%iFssep(2,k)
+          if (iFs.le.0) cycle
+          do i = mpg%fsFcP(iFs,1), mpg%fsFcP(iFs,1) + mpg%fsFcP(iFs,2) - 1
+            iCv1 = mpg%fcCv(mpg%fsFc(i),1)
+            iCv2 = mpg%fcCv(mpg%fsFc(i),2)
+            if (iCv1.le.mpg%nCi) sf_minus = sf_minus .or. is_sol(mpg%cvReg(iCv1))
+            if (iCv2.le.mpg%nCi) sf_minus = sf_minus .or. is_sol(mpg%cvReg(iCv2))
+          end do
+        end do
+        deallocate(is_sol)
+        if (sf_minus) then
+            geometryId = GEOMETRY_LFS_SNOWFLAKE_MINUS
+            if (firstgmid(1)) then
+                call logmsg( LOGDEBUG, "b2mod_connectivity.geometryId(): identified " // &
+                  & "GEOMETRY_LFS_SNOWFLAKE_MINUS from topology (no psi)")
+                firstgmid(1) = .false.
+            end if
+        else
+            geometryId = GEOMETRY_LFS_SNOWFLAKE_PLUS
+            if (firstgmid(1)) then
+                call logmsg( LOGDEBUG, "b2mod_connectivity.geometryId(): identified " // &
+                  & "GEOMETRY_LFS_SNOWFLAKE_PLUS from topology (no psi)")
+                firstgmid(1) = .false.
+            end if
+        end if
+        return
     end if
 
     if ((mpg%nnreg(0) == 8 .and. mpg%isClassicalGrid.eq.1) .or. &
