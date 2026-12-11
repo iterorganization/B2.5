@@ -919,7 +919,7 @@ c
      &   state%pl%na(:,is), state%dv%ni(:,1), state%dv%ne2,
      &   state%rt%rz2, state%dv%lnlam,
      &   state%co%hcix_c, state%co%cvsahz_cl(:,:,is),
-     &   smbvh, smbvv, state%co%kt_neo,
+     &   state%dv%fac_vis, smbvh, smbvv, state%co%kt_neo,
      &   wrkcs(1,0), wrkcs(1,1), wrkcs(1,2))
         state%srw%b2npmo_smav(:,:,is)=smbvh(:,:)+smbvv(:,:)
        end do

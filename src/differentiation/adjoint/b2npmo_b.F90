@@ -603,7 +603,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
       CALL B2SIAV_NODIFF(ncv, nfc, nvx, ns, is, ismain, switch, geo, mpg&
 &                  , arg10, pl%ua(:, is), pl%te, pl%ti, pl%na(:, is), dv&
 &                  %ni(:, 1), dv%ne2, rt%rz2, lnlam, co%hcix_c, co%&
-&                  cvsahz_cl(:, :, is), smbvh, smbvv, kt_neo, wrk0, wrk1&
+&                  cvsahz_cl(:, :, is), dv%fac_vis, smbvh, smbvv, kt_neo, wrk0, wrk1&
 &                  , wrk2)
       smbvi = 0.0_R8
       CALL PUSHCONTROL3B(0)
@@ -618,7 +618,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
 &                     cvsahz_cl(:, :, is), co%cvsahz_drho(:, :, is), co%&
 &                     vsaf_drho(:, :, is), co_ns%vsaf_hadp_albe, co_ns%&
 &                     vsaf_hbdp_al, co_ns%vsaf_uadp_albe, co_ns%&
-&                     vsaf_ubdp_al, smbvh, smbvv, smbvi, rho_a_rel(:, is&
+&                     vsaf_ubdp_al, dv%fac_vis, smbvh, smbvv, smbvi, rho_a_rel(:, is&
 &                     ), avm_u, wrk0, wrk1, wrk2)
       CALL PUSHCONTROL3B(1)
     ELSE IF (switch%zhdanov_visu .EQ. 1 .AND. switch%zhdanov_vish .EQ. 0&
@@ -629,7 +629,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
       CALL B2SIAV_NODIFF(ncv, nfc, nvx, ns, is, ismain, switch, geo, mpg&
 &                  , arg10, pl%ua(:, is), pl%te, pl%ti, pl%na(:, is), dv&
 &                  %ni(:, 1), dv%ne2, rt%rz2, lnlam, co%hcix_c, co%&
-&                  cvsahz_cl(:, :, is), smbvh, smbvtmp, kt_neo, wrk0, &
+&                  cvsahz_cl(:, :, is), dv%fac_vis, smbvh, smbvtmp, kt_neo, wrk0, &
 &                  wrk1, wrk2)
       arg10 = am(is)*mp
       CALL PUSHINTEGER4(ncall_b2ttia)
@@ -640,7 +640,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
 &                     cvsahz_cl(:, :, is), co%cvsahz_drho(:, :, is), co%&
 &                     vsaf_drho(:, :, is), co_ns%vsaf_hadp_albe, co_ns%&
 &                     vsaf_hbdp_al, co_ns%vsaf_uadp_albe, co_ns%&
-&                     vsaf_ubdp_al, smbvtmp, smbvv, smbvi, rho_a_rel(:, &
+&                     vsaf_ubdp_al, dv%fac_vis, smbvtmp, smbvv, smbvi, rho_a_rel(:, &
 &                     is), avm_u, wrk0, wrk1, wrk2)
       CALL PUSHCONTROL3B(2)
     ELSE IF (switch%zhdanov_visu .EQ. 0 .AND. switch%zhdanov_vish .EQ. 1&
@@ -651,7 +651,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
       CALL B2SIAV_NODIFF(ncv, nfc, nvx, ns, is, ismain, switch, geo, mpg&
 &                  , arg10, pl%ua(:, is), pl%te, pl%ti, pl%na(:, is), dv&
 &                  %ni(:, 1), dv%ne2, rt%rz2, lnlam, co%hcix_c, co%&
-&                  cvsahz_cl(:, :, is), smbvtmp, smbvv, kt_neo, wrk0, &
+&                  cvsahz_cl(:, :, is), dv%fac_vis, smbvtmp, smbvv, kt_neo, wrk0, &
 &                  wrk1, wrk2)
       arg10 = am(is)*mp
       CALL PUSHINTEGER4(ncall_b2ttia)
@@ -662,7 +662,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
 &                     cvsahz_cl(:, :, is), co%cvsahz_drho(:, :, is), co%&
 &                     vsaf_drho(:, :, is), co_ns%vsaf_hadp_albe, co_ns%&
 &                     vsaf_hbdp_al, co_ns%vsaf_uadp_albe, co_ns%&
-&                     vsaf_ubdp_al, smbvh, smbvtmp, smbvi, rho_a_rel(:, &
+&                     vsaf_ubdp_al, dv%fac_vis, smbvh, smbvtmp, smbvi, rho_a_rel(:, &
 &                     is), avm_u, wrk0, wrk1, wrk2)
       smbvi = 0.0_R8
       CALL PUSHCONTROL3B(3)
@@ -1764,7 +1764,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
 &               plb%te, pl%ti, plb%ti, pl%na(:, is), dv%ni(:, 1), dvb%ni&
 &               (:, 1), dv%ne2, dvb%ne2, rt%rz2, rtb%rz2, lnlam, lnlamb&
 &               , co%hcix_c, cob%hcix_c, co%cvsahz_cl(:, :, is), cob%&
-&               cvsahz_cl(:, :, is), smbvh, smbvhb, smbvv, smbvvb, &
+&               cvsahz_cl(:, :, is), dv%fac_vis, smbvh, smbvhb, smbvv, smbvvb, &
 &               kt_neo, wrk0, wrk0b, wrk1, wrk1b, wrk2)
         smbvhb = 0.D0
         smbvib = 0.D0
@@ -1786,7 +1786,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
 &                  cob%vsaf_drho(:, :, is), co_ns%vsaf_hadp_albe, co_ns%&
 &                  vsaf_hbdp_al, co_ns%vsaf_uadp_albe, co_nsb%&
 &                  vsaf_uadp_albe, co_ns%vsaf_ubdp_al, co_nsb%&
-&                  vsaf_ubdp_al, smbvh, smbvhb, smbvv, smbvvb, smbvi, &
+&                  vsaf_ubdp_al, dv%fac_vis, smbvh, smbvhb, smbvv, smbvvb, smbvi, &
 &                  smbvib, rho_a_rel(:, is), rho_a_relb(:, is), avm_u, &
 &                  avm_ub, wrk0, wrk0b, wrk1, wrk1b, wrk2)
         smbvhb = 0.D0
@@ -1811,7 +1811,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
 &                vsaf_drho(:, :, is), co_ns%vsaf_hadp_albe, co_ns%&
 &                vsaf_hbdp_al, co_ns%vsaf_uadp_albe, co_nsb%&
 &                vsaf_uadp_albe, co_ns%vsaf_ubdp_al, co_nsb%vsaf_ubdp_al&
-&                , smbvtmp, smbvtmpb, smbvv, smbvvb, smbvi, smbvib, &
+&                , dv%fac_vis, smbvtmp, smbvtmpb, smbvv, smbvvb, smbvi, smbvib, &
 &                rho_a_rel(:, is), rho_a_relb(:, is), avm_u, avm_ub, &
 &                wrk0, wrk0b, wrk1, wrk1b, wrk2)
       CALL POPCHARACTERARRAY(my_out_folder, 7)
@@ -1822,7 +1822,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
 &             te, pl%ti, plb%ti, pl%na(:, is), dv%ni(:, 1), dvb%ni(:, 1)&
 &             , dv%ne2, dvb%ne2, rt%rz2, rtb%rz2, lnlam, lnlamb, co%&
 &             hcix_c, cob%hcix_c, co%cvsahz_cl(:, :, is), cob%cvsahz_cl(&
-&             :, :, is), smbvh, smbvhb, smbvtmp, smbvtmpb, kt_neo, wrk0&
+&             :, :, is), dv%fac_vis, smbvh, smbvhb, smbvtmp, smbvtmpb, kt_neo, wrk0&
 &             , wrk0b, wrk1, wrk1b, wrk2)
       smbvhb = 0.D0
       smbvib = 0.D0
@@ -1846,7 +1846,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
 &                vsaf_drho(:, :, is), co_ns%vsaf_hadp_albe, co_ns%&
 &                vsaf_hbdp_al, co_ns%vsaf_uadp_albe, co_nsb%&
 &                vsaf_uadp_albe, co_ns%vsaf_ubdp_al, co_nsb%vsaf_ubdp_al&
-&                , smbvh, smbvhb, smbvtmp, smbvtmpb, smbvi, smbvib, &
+&                , dv%fac_vis, smbvh, smbvhb, smbvtmp, smbvtmpb, smbvi, smbvib, &
 &                rho_a_rel(:, is), rho_a_relb(:, is), avm_u, avm_ub, &
 &                wrk0, wrk0b, wrk1, wrk1b, wrk2)
       CALL POPCHARACTERARRAY(my_out_folder, 7)
@@ -1857,7 +1857,7 @@ SUBROUTINE B2NPMO_B(ncv, nfc, nvx, ns, ismain, switch, switchb, geo, &
 &             te, pl%ti, plb%ti, pl%na(:, is), dv%ni(:, 1), dvb%ni(:, 1)&
 &             , dv%ne2, dvb%ne2, rt%rz2, rtb%rz2, lnlam, lnlamb, co%&
 &             hcix_c, cob%hcix_c, co%cvsahz_cl(:, :, is), cob%cvsahz_cl(&
-&             :, :, is), smbvtmp, smbvtmpb, smbvv, smbvvb, kt_neo, wrk0&
+&             :, :, is), dv%fac_vis, smbvtmp, smbvtmpb, smbvv, smbvvb, kt_neo, wrk0&
 &             , wrk0b, wrk1, wrk1b, wrk2)
       smbvhb = 0.D0
       smbvib = 0.D0
@@ -2520,7 +2520,7 @@ SUBROUTINE B2NPMO_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, mpg, &
       CALL B2SIAV_NODIFF(ncv, nfc, nvx, ns, is, ismain, switch, geo, mpg&
 &                  , arg10, pl%ua(:, is), pl%te, pl%ti, pl%na(:, is), dv&
 &                  %ni(:, 1), dv%ne2, rt%rz2, lnlam, co%hcix_c, co%&
-&                  cvsahz_cl(:, :, is), smbvh, smbvv, kt_neo, wrk0, wrk1&
+&                  cvsahz_cl(:, :, is), dv%fac_vis, smbvh, smbvv, kt_neo, wrk0, wrk1&
 &                  , wrk2)
       smbvi = 0.0_R8
     ELSE IF (switch%zhdanov_visu .EQ. 1 .AND. switch%zhdanov_vish .EQ. 1&
@@ -2532,7 +2532,7 @@ SUBROUTINE B2NPMO_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, mpg, &
 &                     hci_al_ast, co%cvsahz_cl(:, :, is), co%cvsahz_drho&
 &                     (:, :, is), co%vsaf_drho(:, :, is), co_ns%&
 &                     vsaf_hadp_albe, co_ns%vsaf_hbdp_al, co_ns%&
-&                     vsaf_uadp_albe, co_ns%vsaf_ubdp_al, smbvh, smbvv, &
+&                     vsaf_uadp_albe, co_ns%vsaf_ubdp_al, dv%fac_vis, smbvh, smbvv, &
 &                     smbvi, rho_a_rel(:, is), avm_u, wrk0, wrk1, wrk2)
     ELSE IF (switch%zhdanov_visu .EQ. 1 .AND. switch%zhdanov_vish .EQ. 0&
 &   ) THEN
@@ -2540,7 +2540,7 @@ SUBROUTINE B2NPMO_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, mpg, &
       CALL B2SIAV_NODIFF(ncv, nfc, nvx, ns, is, ismain, switch, geo, mpg&
 &                  , arg10, pl%ua(:, is), pl%te, pl%ti, pl%na(:, is), dv&
 &                  %ni(:, 1), dv%ne2, rt%rz2, lnlam, co%hcix_c, co%&
-&                  cvsahz_cl(:, :, is), smbvh, smbvtmp, kt_neo, wrk0, &
+&                  cvsahz_cl(:, :, is), dv%fac_vis, smbvh, smbvtmp, kt_neo, wrk0, &
 &                  wrk1, wrk2)
       arg10 = am(is)*mp
       CALL B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, is, switch, geo, mpg, &
@@ -2549,7 +2549,7 @@ SUBROUTINE B2NPMO_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, mpg, &
 &                     hci_al_ast, co%cvsahz_cl(:, :, is), co%cvsahz_drho&
 &                     (:, :, is), co%vsaf_drho(:, :, is), co_ns%&
 &                     vsaf_hadp_albe, co_ns%vsaf_hbdp_al, co_ns%&
-&                     vsaf_uadp_albe, co_ns%vsaf_ubdp_al, smbvtmp, smbvv&
+&                     vsaf_uadp_albe, co_ns%vsaf_ubdp_al, dv%fac_vis, smbvtmp, smbvv&
 &                     , smbvi, rho_a_rel(:, is), avm_u, wrk0, wrk1, wrk2&
 &                    )
     ELSE IF (switch%zhdanov_visu .EQ. 0 .AND. switch%zhdanov_vish .EQ. 1&
@@ -2558,7 +2558,7 @@ SUBROUTINE B2NPMO_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, mpg, &
       CALL B2SIAV_NODIFF(ncv, nfc, nvx, ns, is, ismain, switch, geo, mpg&
 &                  , arg10, pl%ua(:, is), pl%te, pl%ti, pl%na(:, is), dv&
 &                  %ni(:, 1), dv%ne2, rt%rz2, lnlam, co%hcix_c, co%&
-&                  cvsahz_cl(:, :, is), smbvtmp, smbvv, kt_neo, wrk0, &
+&                  cvsahz_cl(:, :, is), dv%fac_vis, smbvtmp, smbvv, kt_neo, wrk0, &
 &                  wrk1, wrk2)
       arg10 = am(is)*mp
       CALL B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, is, switch, geo, mpg, &
@@ -2567,7 +2567,7 @@ SUBROUTINE B2NPMO_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, mpg, &
 &                     hci_al_ast, co%cvsahz_cl(:, :, is), co%cvsahz_drho&
 &                     (:, :, is), co%vsaf_drho(:, :, is), co_ns%&
 &                     vsaf_hadp_albe, co_ns%vsaf_hbdp_al, co_ns%&
-&                     vsaf_uadp_albe, co_ns%vsaf_ubdp_al, smbvh, smbvtmp&
+&                     vsaf_uadp_albe, co_ns%vsaf_ubdp_al, dv%fac_vis, smbvh, smbvtmp&
 &                     , smbvi, rho_a_rel(:, is), avm_u, wrk0, wrk1, wrk2&
 &                    )
       smbvi = 0.0_R8

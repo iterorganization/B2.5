@@ -1264,7 +1264,7 @@ SUBROUTINE B2NPMO_DV_DV(ncv, nfc, nvx, ns, ismain, switch, switchd0, &
 &                 rz2, lnlam, lnlamd0, lnlamd, lnlamdd, co%hcix_c, cod0%&
 &                 hcix_c, cod%hcix_c, codd%hcix_c, co%cvsahz_cl(:, :, is&
 &                 ), cod0%cvsahz_cl(:, :, :, is), cod%cvsahz_cl(:, :, :&
-&                 , is), codd%cvsahz_cl(:, :, :, :, is), smbvh, smbvhd0&
+&                 , is), codd%cvsahz_cl(:, :, :, :, is), dv%fac_vis, smbvh, smbvhd0&
 &                 , smbvhd, smbvhdd, smbvv, smbvvd0, smbvvd, smbvvdd, &
 &                 kt_neo, wrk0, wrk0d0, wrk0d, wrk0dd, wrk1, wrk1d0, &
 &                 wrk1d, wrk1dd, wrk2, nbdirs, nbdirs0)
@@ -1309,7 +1309,7 @@ SUBROUTINE B2NPMO_DV_DV(ncv, nfc, nvx, ns, ismain, switch, switchd0, &
 &                    co_ns%vsaf_uadp_albe, co_nsd0%vsaf_uadp_albe, &
 &                    co_nsd%vsaf_uadp_albe, co_nsdd%vsaf_uadp_albe, &
 &                    co_ns%vsaf_ubdp_al, co_nsd0%vsaf_ubdp_al, co_nsd%&
-&                    vsaf_ubdp_al, co_nsdd%vsaf_ubdp_al, smbvh, smbvhd0&
+&                    vsaf_ubdp_al, co_nsdd%vsaf_ubdp_al, dv%fac_vis, smbvh, smbvhd0&
 &                    , smbvhd, smbvhdd, smbvv, smbvvd0, smbvvd, smbvvdd&
 &                    , smbvi, smbvid0, smbvid, smbvidd, rho_a_rel(:, is)&
 &                    , rho_a_reld0(:, :, is), rho_a_reld(:, :, is), &
@@ -1332,7 +1332,7 @@ SUBROUTINE B2NPMO_DV_DV(ncv, nfc, nvx, ns, ismain, switch, switchd0, &
 &                 rz2, lnlam, lnlamd0, lnlamd, lnlamdd, co%hcix_c, cod0%&
 &                 hcix_c, cod%hcix_c, codd%hcix_c, co%cvsahz_cl(:, :, is&
 &                 ), cod0%cvsahz_cl(:, :, :, is), cod%cvsahz_cl(:, :, :&
-&                 , is), codd%cvsahz_cl(:, :, :, :, is), smbvh, smbvhd0&
+&                 , is), codd%cvsahz_cl(:, :, :, :, is), dv%fac_vis, smbvh, smbvhd0&
 &                 , smbvhd, smbvhdd, smbvtmp, smbvtmpd0, smbvtmpd, &
 &                 smbvtmpdd, kt_neo, wrk0, wrk0d0, wrk0d, wrk0dd, wrk1, &
 &                 wrk1d0, wrk1d, wrk1dd, wrk2, nbdirs, nbdirs0)
@@ -1368,7 +1368,7 @@ SUBROUTINE B2NPMO_DV_DV(ncv, nfc, nvx, ns, ismain, switch, switchd0, &
 &                    co_ns%vsaf_uadp_albe, co_nsd0%vsaf_uadp_albe, &
 &                    co_nsd%vsaf_uadp_albe, co_nsdd%vsaf_uadp_albe, &
 &                    co_ns%vsaf_ubdp_al, co_nsd0%vsaf_ubdp_al, co_nsd%&
-&                    vsaf_ubdp_al, co_nsdd%vsaf_ubdp_al, smbvtmp, &
+&                    vsaf_ubdp_al, co_nsdd%vsaf_ubdp_al, dv%fac_vis, smbvtmp, &
 &                    smbvtmpd0, smbvtmpd, smbvtmpdd, smbvv, smbvvd0, &
 &                    smbvvd, smbvvdd, smbvi, smbvid0, smbvid, smbvidd, &
 &                    rho_a_rel(:, is), rho_a_reld0(:, :, is), rho_a_reld&
@@ -1392,7 +1392,7 @@ SUBROUTINE B2NPMO_DV_DV(ncv, nfc, nvx, ns, ismain, switch, switchd0, &
 &                 rz2, lnlam, lnlamd0, lnlamd, lnlamdd, co%hcix_c, cod0%&
 &                 hcix_c, cod%hcix_c, codd%hcix_c, co%cvsahz_cl(:, :, is&
 &                 ), cod0%cvsahz_cl(:, :, :, is), cod%cvsahz_cl(:, :, :&
-&                 , is), codd%cvsahz_cl(:, :, :, :, is), smbvtmp, &
+&                 , is), codd%cvsahz_cl(:, :, :, :, is), dv%fac_vis, smbvtmp, &
 &                 smbvtmpd0, smbvtmpd, smbvtmpdd, smbvv, smbvvd0, smbvvd&
 &                 , smbvvdd, kt_neo, wrk0, wrk0d0, wrk0d, wrk0dd, wrk1, &
 &                 wrk1d0, wrk1d, wrk1dd, wrk2, nbdirs, nbdirs0)
@@ -1425,7 +1425,7 @@ SUBROUTINE B2NPMO_DV_DV(ncv, nfc, nvx, ns, ismain, switch, switchd0, &
 &                    co_ns%vsaf_uadp_albe, co_nsd0%vsaf_uadp_albe, &
 &                    co_nsd%vsaf_uadp_albe, co_nsdd%vsaf_uadp_albe, &
 &                    co_ns%vsaf_ubdp_al, co_nsd0%vsaf_ubdp_al, co_nsd%&
-&                    vsaf_ubdp_al, co_nsdd%vsaf_ubdp_al, smbvh, smbvhd0&
+&                    vsaf_ubdp_al, co_nsdd%vsaf_ubdp_al, dv%fac_vis, smbvh, smbvhd0&
 &                    , smbvhd, smbvhdd, smbvtmp, smbvtmpd0, smbvtmpd, &
 &                    smbvtmpdd, smbvi, smbvid0, smbvid, smbvidd, &
 &                    rho_a_rel(:, is), rho_a_reld0(:, :, is), rho_a_reld&
@@ -3204,7 +3204,7 @@ SUBROUTINE B2NPMO_DV_NODIFF(ncv, nfc, nvx, ns, ismain, switch, switchd, &
 &                     , dv%ni(:, 1), dvd%ni(:, :, 1), dv%ne2, dvd%ne2, &
 &                     rt%rz2, rtd%rz2, lnlam, lnlamd, co%hcix_c, cod%&
 &                     hcix_c, co%cvsahz_cl(:, :, is), cod%cvsahz_cl(:, :&
-&                     , :, is), smbvh, smbvhd, smbvv, smbvvd, kt_neo, &
+&                     , :, is), dv%fac_vis, smbvh, smbvhd, smbvv, smbvvd, kt_neo, &
 &                     wrk0, wrk0d, wrk1, wrk1d, wrk2, nbdirs)
       smbvi = 0.0_R8
       smbvid = 0.d0
@@ -3230,7 +3230,7 @@ SUBROUTINE B2NPMO_DV_NODIFF(ncv, nfc, nvx, ns, ismain, switch, switchd, &
 &                        , :, :, is), co_ns%vsaf_hadp_albe, co_ns%&
 &                        vsaf_hbdp_al, co_ns%vsaf_uadp_albe, co_nsd%&
 &                        vsaf_uadp_albe, co_ns%vsaf_ubdp_al, co_nsd%&
-&                        vsaf_ubdp_al, smbvh, smbvhd, smbvv, smbvvd, &
+&                        vsaf_ubdp_al, dv%fac_vis, smbvh, smbvhd, smbvv, smbvvd, &
 &                        smbvi, smbvid, rho_a_rel(:, is), rho_a_reld(:, &
 &                        :, is), avm_u, avm_ud, wrk0, wrk0d, wrk1, wrk1d&
 &                        , wrk2, nbdirs)
@@ -3244,7 +3244,7 @@ SUBROUTINE B2NPMO_DV_NODIFF(ncv, nfc, nvx, ns, ismain, switch, switchd, &
 &                     , dv%ni(:, 1), dvd%ni(:, :, 1), dv%ne2, dvd%ne2, &
 &                     rt%rz2, rtd%rz2, lnlam, lnlamd, co%hcix_c, cod%&
 &                     hcix_c, co%cvsahz_cl(:, :, is), cod%cvsahz_cl(:, :&
-&                     , :, is), smbvh, smbvhd, smbvtmp, smbvtmpd, kt_neo&
+&                     , :, is), dv%fac_vis, smbvh, smbvhd, smbvtmp, smbvtmpd, kt_neo&
 &                     , wrk0, wrk0d, wrk1, wrk1d, wrk2, nbdirs)
       arg13 = am(is)*mp
       smbvvd = 0.d0
@@ -3265,7 +3265,7 @@ SUBROUTINE B2NPMO_DV_NODIFF(ncv, nfc, nvx, ns, ismain, switch, switchd, &
 &                        , :, :, is), co_ns%vsaf_hadp_albe, co_ns%&
 &                        vsaf_hbdp_al, co_ns%vsaf_uadp_albe, co_nsd%&
 &                        vsaf_uadp_albe, co_ns%vsaf_ubdp_al, co_nsd%&
-&                        vsaf_ubdp_al, smbvtmp, smbvtmpd, smbvv, smbvvd&
+&                        vsaf_ubdp_al, dv%fac_vis, smbvtmp, smbvtmpd, smbvv, smbvvd&
 &                        , smbvi, smbvid, rho_a_rel(:, is), rho_a_reld(:&
 &                        , :, is), avm_u, avm_ud, wrk0, wrk0d, wrk1, &
 &                        wrk1d, wrk2, nbdirs)
@@ -3279,7 +3279,7 @@ SUBROUTINE B2NPMO_DV_NODIFF(ncv, nfc, nvx, ns, ismain, switch, switchd, &
 &                     , dv%ni(:, 1), dvd%ni(:, :, 1), dv%ne2, dvd%ne2, &
 &                     rt%rz2, rtd%rz2, lnlam, lnlamd, co%hcix_c, cod%&
 &                     hcix_c, co%cvsahz_cl(:, :, is), cod%cvsahz_cl(:, :&
-&                     , :, is), smbvtmp, smbvtmpd, smbvv, smbvvd, kt_neo&
+&                     , :, is), dv%fac_vis, smbvtmp, smbvtmpd, smbvv, smbvvd, kt_neo&
 &                     , wrk0, wrk0d, wrk1, wrk1d, wrk2, nbdirs)
       arg13 = am(is)*mp
       smbvhd = 0.d0
@@ -3299,7 +3299,7 @@ SUBROUTINE B2NPMO_DV_NODIFF(ncv, nfc, nvx, ns, ismain, switch, switchd, &
 &                        , :, :, is), co_ns%vsaf_hadp_albe, co_ns%&
 &                        vsaf_hbdp_al, co_ns%vsaf_uadp_albe, co_nsd%&
 &                        vsaf_uadp_albe, co_ns%vsaf_ubdp_al, co_nsd%&
-&                        vsaf_ubdp_al, smbvh, smbvhd, smbvtmp, smbvtmpd&
+&                        vsaf_ubdp_al, dv%fac_vis, smbvh, smbvhd, smbvtmp, smbvtmpd&
 &                        , smbvi, smbvid, rho_a_rel(:, is), rho_a_reld(:&
 &                        , :, is), avm_u, avm_ud, wrk0, wrk0d, wrk1, &
 &                        wrk1d, wrk2, nbdirs)
@@ -4456,7 +4456,7 @@ SUBROUTINE B2NPMO_NODIFF_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, &
 &                         geo, mpg, arg13, pl%ua(:, is), pl%te, pl%ti, &
 &                         pl%na(:, is), dv%ni(:, 1), dv%ne2, rt%rz2, &
 &                         lnlam, co%hcix_c, co%cvsahz_cl(:, :, is), &
-&                         smbvh, smbvv, kt_neo, wrk0, wrk1, wrk2)
+&                         dv%fac_vis, smbvh, smbvv, kt_neo, wrk0, wrk1, wrk2)
       smbvi = 0.0_R8
     ELSE IF (switch%zhdanov_visu .EQ. 1 .AND. switch%zhdanov_vish .EQ. 1&
 &   ) THEN
@@ -4468,7 +4468,7 @@ SUBROUTINE B2NPMO_NODIFF_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, &
 &                            , is), co%cvsahz_drho(:, :, is), co%&
 &                            vsaf_drho(:, :, is), co_ns%vsaf_hadp_albe, &
 &                            co_ns%vsaf_hbdp_al, co_ns%vsaf_uadp_albe, &
-&                            co_ns%vsaf_ubdp_al, smbvh, smbvv, smbvi, &
+&                            co_ns%vsaf_ubdp_al, dv%fac_vis, smbvh, smbvv, smbvi, &
 &                            rho_a_rel(:, is), avm_u, wrk0, wrk1, wrk2)
     ELSE IF (switch%zhdanov_visu .EQ. 1 .AND. switch%zhdanov_vish .EQ. 0&
 &   ) THEN
@@ -4477,7 +4477,7 @@ SUBROUTINE B2NPMO_NODIFF_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, &
 &                         geo, mpg, arg13, pl%ua(:, is), pl%te, pl%ti, &
 &                         pl%na(:, is), dv%ni(:, 1), dv%ne2, rt%rz2, &
 &                         lnlam, co%hcix_c, co%cvsahz_cl(:, :, is), &
-&                         smbvh, smbvtmp, kt_neo, wrk0, wrk1, wrk2)
+&                         dv%fac_vis, smbvh, smbvtmp, kt_neo, wrk0, wrk1, wrk2)
       arg13 = am(is)*mp
       CALL B2SIAV_ZH_NODIFF_NODIFF(ncv, nfc, nvx, ns, is, switch, geo, &
 &                            mpg, arg13, rt%rza(:, is), pl%te, pl%ti, pl&
@@ -4486,7 +4486,7 @@ SUBROUTINE B2NPMO_NODIFF_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, &
 &                            , is), co%cvsahz_drho(:, :, is), co%&
 &                            vsaf_drho(:, :, is), co_ns%vsaf_hadp_albe, &
 &                            co_ns%vsaf_hbdp_al, co_ns%vsaf_uadp_albe, &
-&                            co_ns%vsaf_ubdp_al, smbvtmp, smbvv, smbvi, &
+&                            co_ns%vsaf_ubdp_al, dv%fac_vis, smbvtmp, smbvv, smbvi, &
 &                            rho_a_rel(:, is), avm_u, wrk0, wrk1, wrk2)
     ELSE IF (switch%zhdanov_visu .EQ. 0 .AND. switch%zhdanov_vish .EQ. 1&
 &   ) THEN
@@ -4495,7 +4495,7 @@ SUBROUTINE B2NPMO_NODIFF_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, &
 &                         geo, mpg, arg13, pl%ua(:, is), pl%te, pl%ti, &
 &                         pl%na(:, is), dv%ni(:, 1), dv%ne2, rt%rz2, &
 &                         lnlam, co%hcix_c, co%cvsahz_cl(:, :, is), &
-&                         smbvtmp, smbvv, kt_neo, wrk0, wrk1, wrk2)
+&                         dv%fac_vis, smbvtmp, smbvv, kt_neo, wrk0, wrk1, wrk2)
       arg13 = am(is)*mp
       CALL B2SIAV_ZH_NODIFF_NODIFF(ncv, nfc, nvx, ns, is, switch, geo, &
 &                            mpg, arg13, rt%rza(:, is), pl%te, pl%ti, pl&
@@ -4504,7 +4504,7 @@ SUBROUTINE B2NPMO_NODIFF_NODIFF(ncv, nfc, nvx, ns, ismain, switch, geo, &
 &                            , is), co%cvsahz_drho(:, :, is), co%&
 &                            vsaf_drho(:, :, is), co_ns%vsaf_hadp_albe, &
 &                            co_ns%vsaf_hbdp_al, co_ns%vsaf_uadp_albe, &
-&                            co_ns%vsaf_ubdp_al, smbvh, smbvtmp, smbvi, &
+&                            co_ns%vsaf_ubdp_al, dv%fac_vis, smbvh, smbvtmp, smbvi, &
 &                            rho_a_rel(:, is), avm_u, wrk0, wrk1, wrk2)
       smbvi = 0.0_R8
     ELSE

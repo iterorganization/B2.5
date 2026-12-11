@@ -35,7 +35,7 @@ SUBROUTINE B2SIAV_ZH_B(ncv, nfc, nvx, ns, isb, switch, geo, geob, mpg, &
 & rz2, rz2b, lnlam, lnlamb, hci_a, hci_ab, hci_al_ast, hci_al_astb, &
 & cvsbhz_cl, cvsbhz_clb, cvsbhz_drho, cvsbhz_drhob, vsbf_drho, &
 & vsbf_drhob, vsaf_hadp_albe, vsaf_hbdp_al, vsaf_uadp_albe, &
-& vsaf_uadp_albeb, vsaf_ubdp_al, vsaf_ubdp_alb, smbvh, smbvhb, smbvv, &
+& vsaf_uadp_albeb, vsaf_ubdp_al, vsaf_ubdp_alb, fac_vis, smbvh, smbvhb, smbvv, &
 & smbvvb, smbvi, smbvib, rho_rel, rho_relb, avm_u, avm_ub, wrk0, wrk0b, &
 & wrk1, wrk1b, wrk2)
   USE B2MOD_TYPES
@@ -60,6 +60,8 @@ SUBROUTINE B2SIAV_ZH_B(ncv, nfc, nvx, ns, isb, switch, geo, geob, mpg, &
   IMPLICIT NONE
 !   ..input arguments (unchanged on exit)
   INTEGER :: ncv, nfc, nvx, ns, isb
+  REAL(kind=r8), INTENT(IN) :: fac_vis(nfc)
+  REAL(kind=r8) :: fac_visc(ncv)
   TYPE(GEOMETRY), INTENT(IN) :: geo
   TYPE(GEOMETRY_DIFF) :: geob
   TYPE(MAPPING), INTENT(IN) :: mpg
@@ -216,7 +218,9 @@ SUBROUTINE B2SIAV_ZH_B(ncv, nfc, nvx, ns, isb, switch, geo, geob, mpg, &
 !lk 23.05.06 05.07.07
 !srv 26.10.08
 !
-    IF (switch%addvis .NE. 0.0_R8) THEN
+    IF (switch%addvis .NE. 0.0_R8 .AND. MAXVAL(fac_vis) .NE. 0.0_R8) THEN
+      ! cell-centred viscous drift factor (fac_vis is held on faces)
+      CALL INTCELL_NODIFF(nfc, ncv, mpg, mpg%intcellp, fac_vis, fac_visc)
 !srv 19.01.05 28.03.06 {
 ! init
 !
@@ -959,7 +963,7 @@ SUBROUTINE B2SIAV_ZH_B(ncv, nfc, nvx, ns, isb, switch, geo, geob, mpg, &
     CALL POPCONTROL2B(branch)
     IF (branch .EQ. 0) THEN
       smbvhb(mpg%nci+1:ncv, 0) = 0.D0
-      wrk1b = wrk1b + geo%cvvol*switch%addvis*ft_h*geo%cvbb(:, 0)*geo%&
+      wrk1b = wrk1b + geo%cvvol*switch%addvis*fac_visc*ft_h*geo%cvbb(:, 0)*geo%&
 &       cvhz*SQRT(geo%cvbb(:, 3))*smbvhb(:, 0)
       DO icv=ncv,1,-1
         CALL POPCONTROL1B(branch)
@@ -1002,7 +1006,7 @@ SUBROUTINE B2SIAV_ZH_B(ncv, nfc, nvx, ns, isb, switch, geo, geob, mpg, &
       GOTO 100
     END IF
     smbvhb(mpg%nci+1:ncv, 0) = 0.D0
-    wrk1b = wrk1b + geo%cvvol*switch%addvis*ft_h*geo%cvbb(:, 0)*geo%cvhz&
+    wrk1b = wrk1b + geo%cvvol*switch%addvis*fac_visc*ft_h*geo%cvbb(:, 0)*geo%cvhz&
 &     *SQRT(geo%cvbb(:, 3))*smbvhb(:, 0)
     DO icv=ncv,1,-1
       CALL POPCONTROL1B(branch)
@@ -1315,7 +1319,7 @@ END SUBROUTINE B2SIAV_ZH_B
 SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 & , rzb, te, ti, na, ua, ne2, rz2, lnlam, hci_a, hci_al_ast, cvsbhz_cl, &
 & cvsbhz_drho, vsbf_drho, vsaf_hadp_albe, vsaf_hbdp_al, vsaf_uadp_albe, &
-& vsaf_ubdp_al, smbvh, smbvv, smbvi, rho_rel, avm_u, wrk0, wrk1, wrk2)
+& vsaf_ubdp_al, fac_vis, smbvh, smbvv, smbvi, rho_rel, avm_u, wrk0, wrk1, wrk2)
   USE B2MOD_TYPES
   USE B2MOD_CONSTANTS
   USE B2MOD_B2CMPA
@@ -1336,6 +1340,8 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
   IMPLICIT NONE
 !   ..input arguments (unchanged on exit)
   INTEGER :: ncv, nfc, nvx, ns, isb
+  REAL(kind=r8), INTENT(IN) :: fac_vis(nfc)
+  REAL(kind=r8) :: fac_visc(ncv)
   TYPE(GEOMETRY), INTENT(IN) :: geo
   TYPE(MAPPING), INTENT(IN) :: mpg
   TYPE(SWITCHES), INTENT(IN) :: switch
@@ -1436,7 +1442,9 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 !lk 23.05.06 05.07.07
 !srv 26.10.08
 !
-    IF (switch%addvis .NE. 0.0_R8) THEN
+    IF (switch%addvis .NE. 0.0_R8 .AND. MAXVAL(fac_vis) .NE. 0.0_R8) THEN
+      ! cell-centred viscous drift factor (fac_vis is held on faces)
+      CALL INTCELL_NODIFF(nfc, ncv, mpg, mpg%intcellp, fac_vis, fac_visc)
 !srv 19.01.05 28.03.06 {
 ! init
 !
@@ -1742,7 +1750,7 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 
       END DO
 !
-      smbvh(:, 0) = switch%addvis*ft_h*geo%cvvol*geo%cvbb(:, 0)*SQRT(geo&
+      smbvh(:, 0) = switch%addvis*fac_visc*ft_h*geo%cvvol*geo%cvbb(:, 0)*SQRT(geo&
 &       %cvbb(:, 3))*geo%cvhz*wrk1
 !
 !       ..zero out in guard cells
@@ -1777,7 +1785,7 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 
         END DO
 !
-        smbvh(:, 0) = smbvh(:, 0) + switch%addvis*ft_h*geo%cvvol*geo%&
+        smbvh(:, 0) = smbvh(:, 0) + switch%addvis*fac_visc*ft_h*geo%cvvol*geo%&
 &         cvbb(:, 0)*SQRT(geo%cvbb(:, 3))*geo%cvhz*wrk1
 !
 !         ..zero out in guard cells

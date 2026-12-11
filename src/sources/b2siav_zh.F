@@ -5,7 +5,7 @@
      & mb, rzb, te, ti, na, ua, ne2, rz2, lnlam, hci_a, hci_al_ast,
      & cvsbhz_cl, cvsbhz_drho, vsbf_drho, vsaf_hAdp_albe, vsaf_hBdp_al,
      & vsaf_uAdp_albe, vsaf_uBdp_al,
-     & smbvh, smbvv, smbvi, rho_rel, avm_u,
+     & fac_vis, smbvh, smbvv, smbvi, rho_rel, avm_u,
      & wrk0, wrk1, wrk2)                                         !srv 23.07.99 04.10.99 17.01.01 09.01.01 31.07.02 01.07.05
       use b2mod_types
       use b2mod_constants
@@ -49,7 +49,8 @@
      & vsaf_hBdp_al(nFc,0:1,0:nspecies-1),                              !som 08.10.21
      & vsaf_uAdp_albe(nFc,0:1,0:nspecies-1,0:nspecies-1),               !som 08.10.21
      & vsaf_uBdp_al(nFc,0:1,0:nspecies-1),                              !som 08.10.21
-     & rho_rel(nCv), avm_u(nCv)                                         !som 13.08.21
+     & rho_rel(nCv), avm_u(nCv),                                        !som 13.08.21
+     & fac_vis(nFc)
 *   ..output arguments (unspecified on entry)
       real (kind=R8) ::
      *   smbvh(nCv,0:3), smbvv(nCv,0:3), smbvi(nCv,0:3)
@@ -79,7 +80,7 @@
      *     wrkf0(nFc), wrkf1(nFc), wrkf2(nFc),
      *     tauia(nCv,0:ns-1), qip0(nCv),                                !srv 23.07.99
      *     qip1(nCv), qipgen(nCv), qipgen_al(nCv,0:nspecies-1),         !srv 23.07.99 19.01.05
-     &     gti(nCv,0:1), u_res_b(nCv)
+     &     gti(nCv,0:1), u_res_b(nCv), fac_visc(nCv)
 *   ..procedures
       intrinsic sqrt
 
@@ -110,7 +111,11 @@
 
       if(.not.is_neutral(isb)) then                                     !srv 26.10.08
 
-        if (switch%addvis.ne.0.0_R8) then !srv 19.01.05 28.03.06 {
+        if (switch%addvis.ne.0.0_R8 .and.
+     &      maxval(fac_vis).ne.0.0_R8) then                             !srv 19.01.05 28.03.06 22.05.18 {
+
+*       ..cell-centred viscous drift factor (fac_vis is held on faces)
+          call intcell(nFc,nCv,mpg,mpg%intcellP,fac_vis,fac_visc)
 
           ! init
           qip1   = 0.0_R8
@@ -362,7 +367,8 @@
           enddo
 
           !calculate the actual source
-          smbvh(:,0) = switch%addvis*ft_h*geo%cvVol*geo%cvBb(:,0)*
+          smbvh(:,0) = switch%addvis*fac_visc*ft_h*geo%cvVol*
+     &      geo%cvBb(:,0)*
      &      sqrt(geo%cvBb(:,3))*geo%cvHz*wrk1
 
 *       ..zero out in guard cells
@@ -398,7 +404,7 @@
 
             !calculate the actual source
             smbvh(:,0) = smbvh(:,0) +
-     &        switch%addvis*ft_h*geo%cvVol*geo%cvBb(:,0)*
+     &        switch%addvis*fac_visc*ft_h*geo%cvVol*geo%cvBb(:,0)*
      &        sqrt(geo%cvBb(:,3))*geo%cvHz*wrk1
 
 *         ..zero out in guard cells

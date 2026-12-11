@@ -1202,6 +1202,7 @@
 				<type>real</type>
 				<description>
 					Multiplier to heat flux contribution to divergence of viscosity tensor in the momentum equation.
+					Subservient to and multiplied by the drift viscosity multiplier fac_vis.
 				</description>
 			</switch>
 			<switch>
