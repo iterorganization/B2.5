@@ -630,6 +630,13 @@ c Optimization
 
 c Matrix solver
       integer :: b2uxus_style
+c PARDISO: reuse of the symbolic analysis per matrix (1) or not (0)
+      integer :: b2uxus_pardiso_reuse
+c PARDISO: forced re-analysis every N uses of a matrix (0 = only when needed)
+      integer :: b2uxus_pardiso_reanal
+
+c Performance profiling: B2PROF timing report every N b2mndt calls (0 = off)
+      integer :: b2mndr_profile
 
       end type switches
 
@@ -1298,6 +1305,11 @@ c Optimization
 
 c Matrix solver
       s % b2uxus_style = 2
+      s % b2uxus_pardiso_reuse = 1
+      s % b2uxus_pardiso_reanal = 0
+
+c Performance profiling
+      s % b2mndr_profile = 0
 
       return
       end subroutine set_defaults_switches
@@ -2080,6 +2092,11 @@ c Optimization
 
 c Matrix solver
       call ipgeti ('b2uxus_style', s % b2uxus_style) 
+      call ipgeti ('b2uxus_pardiso_reuse', s % b2uxus_pardiso_reuse)
+      call ipgeti ('b2uxus_pardiso_reanal', s % b2uxus_pardiso_reanal)
+
+c Performance profiling
+      call ipgeti ('b2mndr_profile', s % b2mndr_profile)
 
       return
       end subroutine read_switches
@@ -2132,6 +2149,18 @@ c check the bounds of the switches themselves
       integer, intent(in) :: ns, nspecies
       type(switches), intent(in out) :: s
       external xerrab, xertst
+
+c b2uxus_pardiso_reuse, b2uxus_pardiso_reanal, b2mndr_profile
+      if (s%b2uxus_pardiso_reuse.lt.0.or.
+     &    s%b2uxus_pardiso_reuse.gt.1) then
+        call xerrab('b2uxus_pardiso_reuse should be 0 or 1')
+      endif
+      if (s%b2uxus_pardiso_reanal.lt.0) then
+        call xerrab('b2uxus_pardiso_reanal should be >= 0')
+      endif
+      if (s%b2mndr_profile.lt.0) then
+        call xerrab('b2mndr_profile should be >= 0')
+      endif
 
 c tn_style
 c tn_style = 0: default combined ion-neutral energy equation

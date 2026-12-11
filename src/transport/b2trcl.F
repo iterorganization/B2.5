@@ -34,7 +34,9 @@
      &          ncall_b2ttia
 #endif
       use b2mod_subsys
+      use b2mod_openmp, only: b2prof_lap   !! timer
       implicit none
+      logical, save :: b2trcl_csigin_init = .true.
 *   ..input arguments (unchanged on exit)
       integer, intent (in) :: nCv, nFc, nVx, ns, nscx, ismain
       integer, intent (in) :: iscx(0:nscx-1)
@@ -178,8 +180,11 @@ c     &   '21-moment viscosity already includes parallel viscosity!')
 * ..compute transport coefficients
 *   ..compute differential classical transport coefficients
       call b2tqca (nCv, ns, switch, geo, pl, dv, rt, st_ext, vsa, hci) !srv 01.07.09 20.09.11
+      call b2prof_lap(39,'trcl_tqca')   !! timer
       call b2tqce (nCv, switch, geo, mpg, pl, dv, hce, sig, alf)       !srv 01.07.09 20.09.11
+      call b2prof_lap(40,'trcl_tqce')   !! timer
       call b2tqin (nCv, ns, nscx, iscx, switch, geo, pl, rt, sigin)    !xpb
+      call b2prof_lap(41,'trcl_tqin')   !! timer
       call sfill (nCv*ns, switch%cthev, cthe,1)
       call sfill (nCv*ns, switch%cthiv, cthi,1)
       call sfill (nFc, 1.0_R8, co%fllim_ki, 1)                         !srv 13.01.17 {
@@ -192,6 +197,11 @@ c     &   '21-moment viscosity already includes parallel viscosity!')
 *   ..interpolate vsa to faces
       !wdk need to write general routine for volume interpolation like this...
       !wdk intface_v? intface with mode switch?
+#if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
+!$omp parallel do default(none)
+!$omp& private(is, iFc)
+!$omp& shared(ns, nFc, geo, mpg, vsa, vsaf_cl)
+#endif
       do is = 0, ns-1
         do iFc = 1, nFc
           vsaf_cl(iFc,0,is) =
@@ -204,6 +214,9 @@ c     &   '21-moment viscosity already includes parallel viscosity!')
      &      (geo%fcVol(iFc,1)+geo%fcVol(iFc,2))
         enddo
       enddo
+#if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
+!$omp end parallel do
+#endif
 *   ..incorporate geometry with hz                                     !srv 09.01.01
       inctran = switch%b2txcx_increase_transp_coefs
       wrk = geo%fcS*geo%fcHz
@@ -211,14 +224,35 @@ c     &   '21-moment viscosity already includes parallel viscosity!')
         wrk1(iFc,1) = geo%fcVol(iFc,1)*geo%cvHz(mpg%fcCv(iFc,1))
         wrk1(iFc,2) = geo%fcVol(iFc,2)*geo%cvHz(mpg%fcCv(iFc,2))
       enddo
+#if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
+!$omp parallel do default(none)
+!$omp& private(is)
+!$omp& shared(ns, nCv, nFc, inctran, mode, geo, mpg, wrk1, wrk)
+!$omp& shared(vsa, cvsahz)
+#endif
       do is = 0, ns-1
        call b2txcx (nCv, nFc, inctran,
      &  mode, geo, mpg, wrk1, wrk, vsa(:,0,is), cvsahz(:,0,is))
        call b2txcy (nCv, nFc,
      &  mode, geo, mpg, wrk1, wrk, vsa(:,1,is), cvsahz(:,1,is))
       enddo                                                           !srv 09.01.01
+#if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
+!$omp end parallel do
+#endif
 *   ..incorporate geometry
-      call sfill (nFc*2*ns*ns, 0.0_R8, csigin, 1)
+      call b2prof_lap(49,'trcl_vsa')   !! timer
+C  csigin: only the slices csigin(:,:,is,iscx(k)) are written below; all
+C  other slices stay zero once cleared. Clear everything on the first
+C  call (as before) and afterwards only the slices that are rewritten,
+C  instead of nFc*2*ns*ns values on every call.
+      if (b2trcl_csigin_init) then
+        call sfill (nFc*2*ns*ns, 0.0_R8, csigin, 1)
+        b2trcl_csigin_init = .false.
+      else
+        do k = 0, nscx-1
+          call sfill (nFc*2*ns, 0.0_R8, csigin(1,0,0,iscx(k)), 1)
+        enddo
+      endif
 #if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
 !svdk parallelize over species
 !$omp parallel do default(none)
@@ -246,23 +280,42 @@ c     &   '21-moment viscosity already includes parallel viscosity!')
 #if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
 !$omp end parallel do
 #endif
+      call b2prof_lap(50,'trcl_csigin')   !! timer
 
+#if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
+!$omp parallel sections default(none)
+!$omp& shared(nCv, nFc, inctran, mode, geo, mpg, hce, chce, hci, chci)
+!$omp& shared(sig, csig, alf, calf)
+#endif
       call b2txcx (nCv, nFc, inctran,
      & mode, geo, mpg, geo%fcVol, geo%fcS, hce(:,0), chce(:,0))
       call b2txcy (nCv, nFc,
      & mode, geo, mpg, geo%fcVol, geo%fcS, hce(:,1), chce(:,1))
+#if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
+!$omp section
+#endif
       call b2txcx (nCv, nFc, inctran,
      & mode, geo, mpg, geo%fcVol, geo%fcS, hci(:,0), chci(:,0))
       call b2txcy (nCv, nFc,
      & mode, geo, mpg, geo%fcVol, geo%fcS, hci(:,1), chci(:,1))
+#if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
+!$omp section
+#endif
       call b2txcx (nCv, nFc, 0.0_R8,
      & mode, geo, mpg, geo%fcVol, geo%fcS, sig(:,0), csig(:,0))
       call b2txcy (nCv, nFc,
      & mode, geo, mpg, geo%fcVol, geo%fcS, sig(:,1), csig(:,1))
+#if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
+!$omp section
+#endif
       call b2txcx (nCv, nFc, 0.0_R8,
      &   -1, geo, mpg, geo%fcVol, geo%fcS, alf(:,0), calf(:,0))
       call b2txcy (nCv, nFc,
      &   -1, geo, mpg, geo%fcVol, geo%fcS, alf(:,1), calf(:,1))
+#if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRCL))
+!$omp end parallel sections
+#endif
+      call b2prof_lap(51,'trcl_heatcoef')   !! timer
 
       if(switch%b2npmo_iout.ne.0 .or. switch%iout_b2wdat.eq.4 ) then
        do is = 0, ns-1
@@ -613,6 +666,7 @@ c     &   '21-moment viscosity already includes parallel viscosity!')
 *   .. save chce(:,0) after applying Luciani
       wrk = chce(:,0)                                                 !srv 13.01.17
 
+      call b2prof_lap(52,'trcl_luciani')   !! timer
       if (switch%min_collisions.gt.0.0_R8) then
         call b2txnci (mpg, geo, switch, nCv, ns, pl%ti, pl%te, rt%rz2,
      &   dv%ne, dv%ne2, pl%na, dv%lnlam, ismain, st_ext, collisnumf,

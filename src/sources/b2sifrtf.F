@@ -82,6 +82,7 @@
      *  coef, t0, calfab, fllim_al_ab, jabmax
       real (kind=R8) ::
      &  KabVp(nCv), Kabtf(nCv), Kbatf(nCv), ka(nCv), kb(nCv), wrk(nCv)  !srv 13.01.17 {
+      real (kind=R8), allocatable :: kball(:,:)
 ! Local arrays smb*al have been introduced specially.
 ! The usage of smb*a instead of smb*al should be checked.
       real (kind=R8) ::
@@ -317,6 +318,18 @@
             ka(iCv) = fka(iCv,isb)
           enddo
 
+C  fka_new(iCv,is) does not depend on isb: evaluate it once per cell
+C  and species here instead of once per (is, iCv) pair in the loop
+C  below (same function, same arguments: identical values)
+          allocate (kball(mpg%nCi,0:ns-1))
+          do is = 0, ns-1
+            if (.not.is_neutral(is)) then
+              do iCv = 1, mpg%nCi
+                kball(iCv,is) = fka_new(iCv,is,rz2_temp,na_temp,
+     &                                am_sqrt)
+              enddo
+            endif
+          enddo
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2SIFRTF_LOOP2) )
 !$OMP PARALLEL DO IF (make_parallel)
 !$OMP& DEFAULT(NONE)
@@ -324,7 +337,7 @@
 !$OMP& PRIVATE(calfab, jabmax, fllim_al_ab)
 !$OMP& SHARED(ns, isb, is_neutral, mpg, switch, geo)
 !$OMP& SHARED(rz2, am, zetap, na, ua, gti, cflim, ti)
-!$OMP& SHARED(ka)
+!$OMP& SHARED(ka, kball)
 !$OMP& SHARED(rz2_temp, na_temp, am_sqrt)
 !$OMP& SHARED(ismain, cimp1, cimp2)
 !$OMP& REDUCTION(+: smbtfial, smbtfial_nofl)
@@ -336,7 +349,7 @@
               Kabtf(iCv) = fkabtf(iCv,isb,is)
               Kbatf(iCv) = fkabtf(iCv,is,isb)
 c             kb(iCv)    = fka(iCv,is)
-              kb(iCv)    = fka_new(iCv,is,rz2_temp,na_temp,am_sqrt)
+              kb(iCv)    = kball(iCv,is)
               KabVp(iCv) = fkabvp(iCv,isb,is)
 c        .. calculations could be simplified
 c        .. but we did not do it in order to have the same formulae as manual
@@ -367,6 +380,7 @@ c        .. apply flux limit
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2SIFRTF_LOOP2) )
 !$OMP END PARALLEL DO
 #endif
+          deallocate (kball)
         endif
       else
 *     ..standard thermal force calculation
@@ -374,6 +388,18 @@ c        .. apply flux limit
           ka(iCv) = fka(iCv,isb)
         enddo
 
+C  fka_new(iCv,is) does not depend on isb: evaluate it once per cell
+C  and species here instead of once per (is, iCv) pair in the loop
+C  below (same function, same arguments: identical values)
+          allocate (kball(mpg%nCi,0:ns-1))
+          do is = 0, ns-1
+            if (.not.is_neutral(is)) then
+              do iCv = 1, mpg%nCi
+                kball(iCv,is) = fka_new(iCv,is,rz2_temp,na_temp,
+     &                                am_sqrt)
+              enddo
+            endif
+          enddo
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2SIFRTF_LOOP2) )
 !$OMP PARALLEL DO IF (make_parallel)
 !$OMP& DEFAULT(NONE)
@@ -381,7 +407,7 @@ c        .. apply flux limit
 !$OMP& PRIVATE(calfab, jabmax, fllim_al_ab)
 !$OMP& SHARED(ns, isb, is_neutral, mpg, switch, geo)
 !$OMP& SHARED(rz2, am, zetap, na, ua, gti, cflim, ti)
-!$OMP& SHARED(ka)
+!$OMP& SHARED(ka, kball)
 !$OMP& SHARED(rz2_temp, na_temp, am_sqrt)
 !$OMP& SHARED(ismain, cimp1, cimp2)
 !$OMP& REDUCTION(+: smbtfial, smbtfial_nofl)
@@ -393,7 +419,7 @@ c        .. apply flux limit
             Kabtf(iCv) = fkabtf(iCv,isb,is)
             Kbatf(iCv) = fkabtf(iCv,is,isb)
 c           kb(iCv)    = fka(iCv,is)
-            kb(iCv)    = fka_new(iCv,is,rz2_temp,na_temp,am_sqrt)
+            kb(iCv)    = kball(iCv,is)
             KabVp(iCv) = fkabvp(iCv,isb,is)
 c        .. calculations could be simplified
 c        .. but we did not do it in order to have the same formulae as manual
@@ -424,6 +450,7 @@ c        .. apply flux limit
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2SIFRTF_LOOP2) )
 !$OMP END PARALLEL DO
 #endif
+          deallocate (kball)
       endif
       call nancheck(nCv, smbtfial(:,0), 'smbtfial(,,0)')
 

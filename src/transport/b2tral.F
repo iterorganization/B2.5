@@ -64,6 +64,7 @@
 #endif
       use b2mod_subsys
       use b2mod_ipmain
+      use b2mod_openmp, only: b2prof_lap   !! timer
       implicit none
 *   ..input arguments (unchanged on exit)
       integer, intent (in) :: nCv, nFc, nVx, ns, nscx, nscxmax,
@@ -175,15 +176,18 @@
 *   ..compute flux limit coefficients
       call b2trql (nCv, nFc, ns, switch, geo, mpg, pl, dv,
      .  st_ext, co%chvemx, co%chvimx)
+      call b2prof_lap(22,'tr_trql')   !! timer
 *   ..compute anomalous terms
       call b2trno (nCv, nFc, nVx, ns, nscx, nscxmax, iscx, ismain,
      &  switch, geo, mpg, pl, dv, rt, st_ext, co)
+      call b2prof_lap(23,'tr_trno')   !! timer
 *   ..compute classical terms
       call b2trcl (nCv, nFc, nVx, ns, nscx, iscx, ismain,               !srv 23.11.10
      1  switch, geo, mpg, pl, dv, rt, co, st_ext, cvsahz0,              !srv 09.01.01 03.06.03
      3  cvsa0, chce0, chve0, chci0, chvi0, csig0, calf0, cdkt0,         !xpb
      4  co%csigin, co%cthe, co%cthi, co%vsaf_cl, co%cvsa_cl,
      5  co%cvsahz_cl, co%fllimvisc, co%csig_cl, co%calf_cl)
+      call b2prof_lap(24,'tr_trcl')   !! timer
 *   ..compute Zhdanov closure coefficients
       if (switch%Zhdanov_closure.eq.1) then                             !som 09.02.21
         call b2tlnl (nCv, switch, switch%icase_ii, pl%te, pl%ti, dv%ne,
@@ -524,6 +528,7 @@ cwdk combined check for poloidal or radial diffusion
 
 * ..return
       ncall_b2tral = ncall_b2tral+1
+      call b2prof_lap(25,'tr_rest')   !! timer
       call subend ()
       return
 

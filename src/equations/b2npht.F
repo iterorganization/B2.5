@@ -39,6 +39,7 @@
      &          ncall_b2ttia, firstgmid
 #endif
       use b2mod_subsys
+      use b2mod_openmp, only: b2prof_lap   !! timer
       implicit none
 *   ..input arguments (unchanged on exit)
       integer nCv, nFc, nVx, ns, itcnt, ismain                           !srv 05.07.17
@@ -572,6 +573,7 @@ c residuals for separate neutral energy equation
       endif                                                              !srv 17.07.05 01.11.10 }
 *   ..compute correction
       if (solving(4)) then                                               !srv 11.01.13
+        call b2prof_lap(20,'ht_pre')   !! timer
         call b2usht (nCv, nFc, nVx, ns, switch, geo, mpg,
      &  itcnt, dv%ne, dv%ni, dv%nn, pl%te, pl%ti,
      &  pl%tn, pl%kt, pl%zt, dv%floe, dv%cone, dv%floi, dv%coni,
@@ -580,6 +582,7 @@ c residuals for separate neutral energy equation
      &  co%ceqp, dv%resht, dv%reshe, dv%reshi, dv%reshn, dv%reskt,
      &  dv%reszt, dv%cortt, dv%corte,
      &  dv%corti, dv%cortn, dv%corkt, dv%corzt, wrkf, wrkc, aa)
+        call b2prof_lap(21,'ht_usht')   !! timer
 *   ..apply correction
         call b2upht (nCv, nFc, nVx, ns, switch, geo, mpg,
      &  solving(3), solving(1), solvereg, solvireg, solvnreg, solvtreg,  !srv 22.05.18

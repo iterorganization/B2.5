@@ -57,6 +57,7 @@
      &          scurpar, prev_cur_delta, po_prev, po_curr, coeff_16
 #endif
       use b2mod_subsys
+      use b2mod_openmp, only: b2prof_lap   !! timer
       implicit none
 *   ..input arguments (unchanged on exit)
       integer nCv, nFc, nVx, ns,
@@ -243,11 +244,13 @@
      &   st%dv%fchinert_a, st%dv%fchinert)
        call b2tfrn (nCv, nFc, nVx, ns, switch, geo, mpg,
      &   st%pl, st%dv, st%co, st%rt, st_ext)
+       call b2prof_lap(26,'sr_transp')   !! timer
 !wdk      endif                                                         !srv 14.07.10 }
 
 * ..compute source coefficients
 *   ..compute electron rate coefficients
       call b2sqel (nCv, ns, ismain, switch, ev, st%pl%te, st%rt, st%rtw)
+      call b2prof_lap(27,'sr_sqel')   !! timer
 *   ..compute standard contributions due to boundaries
       wrong_flow = .false.                                              !xpb
       if(switch%b2sral_style.eq.0 .or. switch%b2sral_style.eq.2) then   !srv 28.07.08 03.11.17
@@ -257,6 +260,7 @@
        call b2stbc (nCv, nFc, nVx, ns, ismain, ismain0, switch,
      &    geo, mpg, st%pl, st%dv, st%co, st%rt, st_ext,
      &    st%sr, st%srw, st%psnc, st%psnl, wrong_flow, main_call)
+       call b2prof_lap(28,'sr_stbc')   !! timer
 *   .. store contributions from BCs
        st%sr%sna = st%srw%sna0
        st%sr%smo = st%srw%smo0
@@ -298,6 +302,7 @@
       call b2stbr (nCv, nFc, nVx, ns,
      &  nscx, nscxmax, iscx, ismain, dtim,
      &  switch, geo, mpg, st, st_ext, st_avg, main_call)
+      call b2prof_lap(29,'sr_stbr')   !! timer
 *   ..zero out contributions in dead cells
       do is = 0, ns-1
         call b2xzdd (nCv, 1, switch, mpg, st%srw%sna0(1,0,is))
@@ -329,6 +334,7 @@
 *   ..compute more special contributions
       call b2stbm (nCv, nFc, nVx, ns, ismain, dtim, switch,
      &  geo, mpg, st%pl, st%dv, st_ext, st%srw, main_call)
+      call b2prof_lap(30,'sr_stbm')   !! timer
 *   ..zero out contributions in dead cells and core boundary
       do is = 0, ns-1
         call b2xzdd (nCv, 1, switch, mpg, st%srw%sna0(1,0,is))
@@ -374,6 +380,7 @@
 *     (parallel momentum source must be pure friction)
       call b2stel (nCv, nFc, ns, ismain,
      &  switch, geo, mpg, st%pl, st%dv, st%rt, st%rtw, st%srw) !srv 11.09.09 {
+      call b2prof_lap(42,'sr_stel')   !! timer
 *   ..zero out contributions in dead cells and core boundary
       do is = 0, ns-1
         call b2xzdd (nCv, 1, switch, mpg, st%srw%sna0(1,0,is))
@@ -440,6 +447,7 @@
           call b2saxpy (nCv*4, 1.0_R8, st%srw%shi0, 1, shi0_cx, 1)
         endif                         ! IYS 06.11.2017
       enddo
+      call b2prof_lap(43,'sr_cx')   !! timer
 
       if (switch%iout_b2wdat .eq. 4) then  ! IYS 06.11.2017
         write(*,*) 'Writing CX sources'
@@ -516,6 +524,7 @@ csw 17oct2012, erase sna, smo, smq, (she, shi, sch) for fluid neutrals
 
 * ..return
       if(ncall_b2sral.eq.0 .or. main_call) ncall_b2sral = ncall_b2sral+1
+      call b2prof_lap(31,'sr_rest')   !! timer
       call subend ()
       return
 

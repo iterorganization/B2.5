@@ -35,6 +35,7 @@
      & , only : cutlo, cutll, b2mod_math_initialised, small_r4_constant
 #endif
       use b2mod_subsys
+      use b2mod_openmp, only: b2prof_lap   !! timer
       implicit none
 *   ..input arguments (unchanged on exit)
       integer, intent (in) :: nCv, nFc, nVx, ns,
@@ -163,6 +164,7 @@
      &  co%vma0, co%vsa0, co%hci0, co%hcn0, co%hcib, co%hce0, co%sig0,
      &  co%alf0, hvi0, hve0, co%dkt0, co%dzt0, co%dna_ExB, co%hce_ExB,
      &  co%hci_ExB)
+      call b2prof_lap(37,'trno_tqna')   !! timer
 *   ..incorporate geometry
 
       inctran = switch%b2txcx_increase_transp_coefs
@@ -295,6 +297,7 @@ c   poloidal pressure diffusion coefficient is only from diamagnetic contributio
 #if (defined(_OPENMP) && !defined(NO_OPENMP_B2TRNO))
 !$omp end parallel
 #endif 
+      call b2prof_lap(38,'trno_par')   !! timer
 *   ..save the anomalous transport coefficients                       !srv 04.10.99
       co%cvsa_an = co%cvsa                                            !srv 04.10.99
       call b2txsx (nCv, nFc,

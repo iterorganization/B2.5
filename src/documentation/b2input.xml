@@ -4891,6 +4891,22 @@
 				</description>
 			</switch>
 			<switch>
+				<name>b2uxus_pardiso_reuse</name>
+				<default>1</default>
+				<type>integer</type>
+				<description>
+					Reuse of the symbolic analysis per matrix (1) or not (0).
+				</description>
+			</switch>
+			<switch>
+				<name>b2uxus_pardiso_reanal</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					Force re-analysis every N uses of a matrix (0 = only when needed)
+				</description>
+			</switch>
+			<switch>
 				<name>b2ux5p_acpar</name>
 				<default>8.0</default>
 				<type>real</type>
@@ -6146,6 +6162,14 @@
 					If b2tfnb_avg_vExB.eq.1, then the ExB drift velocity will be averaged over the set of shaved cells at the end of flux tube in contact with the wall.
 					If b2tfnb_avg_vExB.eq.2, then additional output will be printed during this averaging.
 					If b2txcx_increase_transp_coefs.gt.1, the b2tfnb_avg_vExB is set to at least 1 automatically.
+				</description>
+			</switch>
+			<switch>
+				<name>b2mndr_profile</name>
+				<default>0</default>
+				<type>integer</type>
+				<description>
+					Performance profiling: B2PROF timing report every N b2mndt calls (0 = off)
 				</description>
 			</switch>
 		</category>

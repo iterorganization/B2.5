@@ -53,6 +53,7 @@
       use b2mod_trace
       use b2mod_ipmain
       use b2mod_openmp
+      use b2mod_pardiso, only : pd_set_options
       use b2mod_running_average
      & , only : run_av_init, run_av_get_plasma, run_av_save,
      & run_av_fin
@@ -1142,6 +1143,9 @@ c     &   'faulty internal parameter density_rescale')
        call ipgeti ('b2mndr_tally', tally)
        call xertst (0.le.tally,
      &   'faulty internal parameter tally')
+       call b2prof_setup (switch%b2mndr_profile)   !! timer
+       call pd_set_options (switch%b2uxus_pardiso_reuse,
+     &                      switch%b2uxus_pardiso_reanal)
        call ipgetr ('b2mndr_na_eps',na_eps)
        call xertst (0.0_R8.lt.na_eps,'faulty internal parameter na_eps')
        call ipgetr ('b2mndr_te_eps',te_eps)
@@ -2334,6 +2338,7 @@ cwdk  set some integers
       call cpu_time(cpustart)
 #endif
       elapsedstart=epoch_seconds()
+      call b2prof_lap(36,'drv_loop_end')   !! timer
 #ifndef FIXED_POINT
 *   ..loop test
 *!!   (Note: better loop control yet to be developed)
@@ -2417,6 +2422,7 @@ csw 09oct2012 set default potential already at this point (BCs)
           write(*,*) 'Cost function value '//ss//': ',J(icf)
         end do
 *    ..produce data for movie
+        call b2prof_lap(33,'drv_costfn')   !! timer
         if (mod(itim,mvinc).eq.0.and.itim/mvinc.le.mvnum) then
           call b2mwmv (nout(3), nCv, state, itim, tim, dtim)
         endif
@@ -2445,9 +2451,11 @@ csw 09oct2012 set default potential already at this point (BCs)
 #ifndef FIXED_POINT
         if((balance_netcdf.ne.0).and.(ntim.gt.0)) then
           call update_average_balance(state,itim,ntim)
+          call b2prof_lap(45,'drv_balance')   !! timer
         endif
 #endif
 #endif
+        call b2prof_lap(34,'drv_output')   !! timer
 *    ..increment
         itim = itim+1
         itim_plas = itim_plas + 1
@@ -2507,6 +2515,7 @@ csw 09oct2012 set default potential already at this point (BCs)
             write(*,*) 'b2mndr_dtim: dtim ',dtim
           endif
         endif
+        call b2prof_lap(35,'drv_delta')   !! timer
         do while(itim.eq.ntim.and.stack_ptr.gt.0)
           write(*,'(a,i8,1p,g14.7,i8,i3)')
      .     'b2mndr_01:itim,dtim,ntim,stack_ptr',
@@ -2518,6 +2527,7 @@ csw 09oct2012 set default potential already at this point (BCs)
      .     'b2mndr_02:itim,dtim,ntim,stack_ptr',
      1                itim,dtim,ntim,stack_ptr
         end do
+        call b2prof_lap(44,'drv_stack')   !! timer
 *    ..produce time-dependent file
         if (switch%save_f31.lt.0) then
           write(fort31name,'(a,i8.8)') fort_lc//'31.', itim
@@ -2574,6 +2584,7 @@ c new CDF movie option
      .              state%pl,state%dv,state%co,state%rt,state%srw,
      .              state_ext,ismain,ismain0,lwti,lwav,.true.)
 #ifndef FIXED_POINT
+        call b2prof_lap(46,'drv_b2mwti')   !! timer
         if ((ibatch_av_all > 0) .and. lwav) then
           edition_batch = edition_batch + 1
           write (batch_name,'(a18,i4.4)')
@@ -2599,6 +2610,7 @@ c new CDF movie option
             call tallies(ns,tim,mpg,geo,state,state_ext,switch)
           endif
         endif
+        call b2prof_lap(47,'drv_tallies')   !! timer
         if (first_time_step) then
           if(.not.allocated(iz))
      >     call alloc_b2mod_diag(nCv,nFc,ns,mpg%nnreg(0),nstra,natm,
@@ -2610,6 +2622,7 @@ c new CDF movie option
           if (mod(itim,ank_tracing).eq.1.or.ank_tracing.eq.1)
      >     call b2trace(ns,ismain,dtim,geo,mpg,state,switch,state_ext)
         endif
+        call b2prof_lap(48,'drv_trace')   !! timer
 *    ..loop
 #endif
         inquire(file='_quit',exist=quitexist_)                           !srv 18.05.09 13.04.11
@@ -3629,6 +3642,7 @@ cxpb Copy the IDS to a temporary location with the new DD and then bring it back
 #ifndef NO_CDF
         if (balance_average .ne. 0) then
           call update_average_balance(state,itim,-1) ! scale quantities by 1/itim if averaged
+          call b2prof_lap(45,'drv_balance')   !! timer
         endif
         call write_balance(nCv,nFc,nVx,ns,geo,mpg)
 #else

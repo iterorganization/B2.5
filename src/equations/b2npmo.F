@@ -46,6 +46,7 @@
      & , only : b2mod_frtf_nccorr_coefs
       use b2mod_subsys
       implicit none
+      real(kind=R8) :: t0sp, t1sp   !! timer
 *   ..input arguments (unchanged on exit)
       integer nCv, nFc, nVx, ns, ismain, itcnt                         !srv 13.01.17
       type (switches), intent (in) :: switch
@@ -313,6 +314,7 @@ c time-dependent treatment
 * ..main computation
       lnlam = dv%lnlam ! copy
 *   ..compute individual species corrections
+      call b2prof_lap(16,'mo_pre')   !! timer
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NPMO) )
 #ifdef WITH_FTIMINGS
       call timer%start("parallel")
@@ -326,6 +328,9 @@ c time-dependent treatment
 !!FR and thus their contents should not matter
 !!FR all other variables are shared
 !$omp parallel do default(none)
+!$omp& private(t0sp)
+!$omp& private(t1sp)
+!$omp& schedule(static,1)
 !$omp& shared(geo, nCv, nFc, nVx, switch, mpg, psnl)
 !$omp& shared(co, co_ns, dv, pl, rt, srw, sr, ro)
 !$omp& shared(st_ext, ehxp)
@@ -358,6 +363,8 @@ c time-dependent treatment
 #endif
 !      do is = 0, ns-1
       do is = switch%nsmin, switch%nsmax-1
+        t0sp = b2prof_now()   !! timer
+        t1sp = t0sp   !! timer
 *    ..compute rob, pb
        call b2scopy (nCv, pl%na(:,is), 1, rob, 1)
        call b2sscal (nCv, am(is)*mp, rob, 1)
@@ -397,6 +404,7 @@ c time-dependent treatment
      &   wrk0, wrk1, wrk2)
        endif
 *    ..compute pressure gradient term
+        call b2prof_thl(5, t1sp)   !! timer
        call b2sigp (nCv, nFc, nVx, is, switch, geo, mpg, rt%rza(:,is),
      &   pl%na(:,is), pl%ti, pl%tn, dv%ne, pl%te, pl%po, smbgp, wrk0,
      &   wrk1)
@@ -426,6 +434,7 @@ c time-dependent treatment
      &  wrkf0)
 
 *    ..compute additional viscosity term
+        call b2prof_thl(6, t1sp)   !! timer
        if (switch%Zhdanov_closure.eq.0.or.switch%Zhdanov_test.eq.1 .or.
      &    (switch%Zhdanov_visu.eq.0.and.switch%Zhdanov_vish.eq.0)) then !som 13.08.21
          call b2siav (nCv, nFc, nVx, ns, is, ismain, switch, geo, mpg,
@@ -485,6 +494,7 @@ c time-dependent treatment
        endif
        smbvi = smbvi*switch%smbvi_factor
 *    ..compute centrifugal force term                                   !srv 09.07.01
+        call b2prof_thl(7, t1sp)   !! timer
        call b2sicf (nCv, nFc, nVx, is, am(is)*mp, switch,  geo, mpg,    !srv 09.07.01 28.01.02 22.07.05
      *   pl%na(:,is), pl%ua(:,is), smbcf, ctcfb, wrk0)
        srw%smcf(:,is)=smbcf(:,0)+smbcf(:,1)*pl%ua(:,is)+
@@ -649,6 +659,7 @@ cdjm Mar2019 output the total momentum flux and source for balance
         call my_out_us(70,nCv,0,wrks,'b2npmo_smogp'//chns)
        endif                                                            !srv 12.07.02 }
 
+        call b2prof_thl(8, t1sp)   !! timer
        if (solving.and.any(solvemo(is,0:mpg%nnreg(0)))) then            !srv 06.07.10 22.05.18
          b2npmo_solvedum(0:mpg%nnreg(0))=solvemo(is,0:mpg%nnreg(0))
 c    ..compare matrices
@@ -708,10 +719,13 @@ csw 21feb2014 and do this only for the solved species, i.e. added next branch
         call b2saxpy (nFc*2, 1.0_R8, cvcb, 1, cvct, 1)
         call b2saxpy (nCv, 1.0_R8, ctcfb, 1, ctcft, 1)                  !srv 06.04.07
        endif                                                            !srv 22.05.18
+        call b2prof_thl(9, t1sp)   !! timer
+        call b2prof_sp(4, is, t0sp)   !! timer
       enddo
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NPMO) )
 !$omp end parallel do
 #endif
+      call b2prof_lap(17,'mo_loop')   !! timer
 
 *     .. attribute kt_neo, resmt
       dv%resmt  = resmt

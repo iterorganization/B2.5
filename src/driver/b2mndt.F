@@ -74,6 +74,7 @@
 #endif
       use b2mod_ad
       use b2mod_subsys
+      use b2mod_openmp, only: b2prof_lap, b2prof_count   !! timer
       implicit none
 *   ..input arguments (unchanged on exit)
 #ifdef JET
@@ -159,6 +160,7 @@
 * ..preliminaries
 *   ..subprogram start-up calls
       call subini ('b2mndt')
+      call b2prof_lap(1,'outside_mndt')   !! timer
 *   ..set internal parameters on first call
       if (ncall_b2mndt.eq.0) then
        if (ntim.eq.0) then
@@ -304,6 +306,7 @@ ctmp.dpc
         endif
 ctmp.dpc
 *    ..intermediate iteration
+        call b2prof_lap(2,'rates')   !! timer
         istg(1) = 0
     2   if (istg(1).lt.switch%nstg(1) .and. .not.quit_residual) then
 *   ..calculate neoclassical transport only in intermediate loop
@@ -360,6 +363,7 @@ ctmp.dpc
           cor_ei=0.0_R8
 #endif
 *     ..compute source linearisation
+          call b2prof_lap(3,'transp_mndt')   !! timer
           wrong_flow = .false.
           main_call = ntim.ne.0
           call b2sral (nCv, nFc, nVx, ns,
@@ -412,6 +416,7 @@ ctmp.dpc
      &      st%dv%nn, st%pl%kt, st%pl%zt, st%sr)
 *       (smq is inherently stable.)
 *     ..inner iteration
+          call b2prof_lap(4,'sources_mndt')   !! timer
           istg(2) = 0
     3     if (istg(2).lt.switch%nstg(2) .and. .not.quit_residual) then
 *      ..basic iterative step
@@ -605,6 +610,8 @@ ctmp.dpc
       !This is currently necessary to make Crank Nicolson work
       !To be assessed whether other counters ncall_* should be reset, too
       if (switch%b2mndt_dummy.eq.1) ncall_b2mndt = 0
+      call b2prof_lap(19,'mndt_post')   !! timer
+      call b2prof_count()   !! timer
 
       call subend ()
       return

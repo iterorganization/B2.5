@@ -12,6 +12,7 @@
 #endif
       use b2mod_pardiso
       implicit none
+      real(kind=R8) :: tsu   !! timer
 *   ..input arguments (unchanged on exit)
       integer nCv, itcnt, style
       type (mapping), intent (in) :: mpg
@@ -146,8 +147,10 @@
       else if (style.eq.2) then
 *    ..use ma28 (default)
        call cpu_time(c_start)
+       tsu = b2prof_now()   !! timer
        call storage_us (nCv, mpg, aa, n_nonzeros, irnh, icnh, a1h, nz,
      *                  ind, iasave, jasave, name)
+       call b2prof_thl(10, tsu)   !! timer
        call cpu_time(c_end)
        if(cpu.gt.0) write(*,'(a,f6.3)') 'cpu for storage_us ',
      &               c_end-c_start
@@ -155,12 +158,20 @@
       else if (style.eq.3) then
 *    ..use PARDISO
        call cpu_time(c_start)
+       tsu = b2prof_now()   !! timer
        call storage_us (nCv, mpg, aa, n_nonzeros, irnh, icnh, a1h, nz,
      *                  ind, iasave, jasave, name)
+       call b2prof_thl(10, tsu)   !! timer
        call cpu_time(c_end)
        if(cpu.gt.0) write(*,'(a,f6.3)') 'cpu for storage_us ',
      &               c_end-c_start
        call SolvePARDISO(NCV, NZ, resfun, corfun, name, flag)  
+       call b2prof_thadd(15, pd_t(1))   !! timer
+       call b2prof_thadd(11, pd_t(2))   !! timer
+       call b2prof_thadd(12, pd_t(3))   !! timer
+       call b2prof_thadd(13, pd_t(4))   !! timer
+       call b2prof_thadd(14, pd_t(5))   !! timer
+       pd_t = 0.0_R8   !! timer
       endif
       call cpu_time(cpu_end)
       if(cpu.gt.0) write(*,'(a,f6.3)') 'cpu for '//trim(name),

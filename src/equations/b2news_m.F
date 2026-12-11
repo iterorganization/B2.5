@@ -74,7 +74,9 @@
 #endif
       use b2mod_ad
       use b2mod_subsys
+      use b2mod_openmp, only: b2prof_lap, b2prof_now, b2prof_sp   !! timer
       implicit none
+      real(kind=R8) :: t0sp   !! timer
 *   ..input arguments (unchanged on exit)
       integer nCv, nFc, nVx, ns
       integer nscx, nscxmax, iscx(0: nscxmax-1), ismain, ismain0
@@ -301,6 +303,7 @@ csw 01oct2012 initialize potential if necessary
 
 * ..main computation
 *   ..compute ni, nn, ne, ne2
+      call b2prof_lap(5,'ns_entry')   !! timer
       call b2xpni (nCv, ns, st%pl%na, st%dv%ni)
       call b2xpnn (nCv, ns, st%pl%na, st%dv%nn)
       call b2xpne (nCv, ns, st%rt%rza, st%pl%na, st_ext%ne, st%dv%ne )
@@ -346,19 +349,24 @@ c The Rhie-Chow term in the particle fluxes uses pccb terms
 c which are calculated in b2npmo.
 c Hence to get a consistent calculation we need to do a dummy call to
 c b2npmo with rxf = 0 and recompute fluxes.
+      call b2prof_lap(6,'ns_transport')   !! timer
       call b2npmo (nCv, nFc, nVx, ns, ismain,
      &    switch, geo, mpg,
      &    ncall_b2news_, b2news_solving(1), 0.0_R8, dtim,
      &    st%pl, st%dv, st%rt, st%co, st%co_ns, st%sr, st%srw,
      &    st%psnl, st_ext)
+      call b2prof_lap(7,'ns_npmo')   !! timer
 
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NEWS_UNDERSCORE_M_LOOP1))
 !!FR Possible loop (1) for use with OpenMP
 ! Note: need to copy in all global variables from the ma28 solver...
+      call b2prof_lap(10,'ns_misc')   !! timer
 #ifdef WITH_FTIMINGS
       call timer%start("parallel")
 #endif
 !$omp parallel do default(none)
+!$omp& private(t0sp)
+!$omp& schedule(dynamic,1)
 !$omp& private(is, iCv, solvedum, solvedm2,na_min)
 !$omp& firstprivate(last_solve_9) lastprivate(last_solve_9)
 !$omp& shared(switch, st, geo, mpg)
@@ -367,6 +375,7 @@ c b2npmo with rxf = 0 and recompute fluxes.
 !$omp& shared(min_na)
 #endif
       do is = switch%nsmin, switch%nsmax-1
+        t0sp = b2prof_now()   !! timer
 *    ..DPC
         do iCv = 1, nCv
           if (switch%use_min_na_numerics.eq.0) then  !! scalar value from b2mn.dat
@@ -409,11 +418,13 @@ c b2npmo with rxf = 0 and recompute fluxes.
 *    ..re-compute particle flux
         call b2tfnb (nCv, nFc, nVx, is, ismain,
      &      switch, geo, mpg, st%pl, st%dv, st%co, st%rt, .false.)
+        call b2prof_sp(1, is, t0sp)   !! timer
       enddo
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NEWS_UNDERSCORE_M_LOOP1))
 !$omp end parallel do
 !! FR End of loop (1)
 #endif
+      call b2prof_lap(8,'ns_cont')   !! timer
 
 *   ..compute electron drift velocities
       call b2tfed (nCv, nFc, nVx, switch, geo, mpg, st%dv%facdrift,
@@ -457,24 +468,29 @@ c b2npmo with rxf = 0 and recompute fluxes.
 
 *   ..iterate on momentum balance
 
+      call b2prof_lap(10,'ns_misc')   !! timer
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NEWS_UNDERSCORE_M_LOOP2))
 !! FR possible loop (2) for use with OpenMP
 !$omp parallel do default(none)
+!$omp& private(t0sp)
 !$omp& private(is)
 !$omp& shared(nCv, nFc, nVx, switch, st, ismain, geo, mpg)
 #endif
       do is = switch%nsmin, switch%nsmax-1
+        t0sp = b2prof_now()   !! timer
 *    ..compute partial pressure
         call b2xppb (nCv, st%rt%rza(:,is), st%pl%na(:,is), st%pl%te,
      &      st%pl%ti, st%pl%tn, is, st%dv%pa(:,is))                      !srv 01.10.99
 *    ..compute particle flux
         call b2tfnb (nCv, nFc, nVx, is, ismain,
      &      switch, geo, mpg, st%pl, st%dv, st%co, st%rt, .true.)        !djm Jan2017
+        call b2prof_sp(2, is, t0sp)   !! timer
       enddo                                                              !srv 01.10.99
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NEWS_UNDERSCORE_M_LOOP2))
 !$OMP END PARALLEL DO
 !! FR end of loop (2)
 #endif
+      call b2prof_lap(9,'ns_xppb_tfnb')   !! timer
 
 *      ..compute electron drift velocities
       call b2tfed (nCv, nFc, nVx, switch, geo, mpg, st%dv%facdrift,
@@ -483,6 +499,7 @@ c b2npmo with rxf = 0 and recompute fluxes.
 
 csw 10dec2012: added extra call if wanted/not-wanted (SOLPS4 has an
 c   extra call at this place within internal iteration)
+      call b2prof_lap(10,'ns_misc')   !! timer
       if(switch%no_b2sral_call .eq. 0) then
         write(*,*) ' re-compute source '
 *     ..re-compute source linearisation                                  !xpb
@@ -530,6 +547,7 @@ c   extra call at this place within internal iteration)
 *   ..compute ue, electron parallel velocity
 ! lkw20.03.2023{
       wrkf = -st%dv%fch_p(:,0)/(qe*(geo%fcPbs + b2news_cutlo))
+      call b2prof_lap(11,'ns_sources')   !! timer
       call intcell(nFc,nCv,mpg,mpg%intcellP,wrkf,wrk0)
       do is=0,ns-1
         wrk0 = wrk0 + st%rt%rza(:,is)*st%pl%ua(:,is)*st%pl%na(:,is)
@@ -556,6 +574,8 @@ csw 11oct2012 added check on Coriolis force (taken from b2news)
      &  ncall_b2news_, b2news_solving(1), rxf1, dtim,
      &  st%pl, st%dv, st%rt, st%co, st%co_ns, st%sr, st%srw,
      &  st%psnl, st_ext)
+      call b2prof_lap(7,'ns_npmo')   !! timer
+      call b2prof_lap(10,'ns_misc')   !! timer
       if (switch%pot_eq.eq.0) then                                       !srv 13.07.05 {
         st%pl%po        = 0.0_R8
         !wdk call b2tfch_ to ensure all currents are properly set to 0
@@ -621,6 +641,7 @@ csw 11oct2012 added check on Coriolis force (taken from b2news)
      &                  st%dv%respo)
         endif
       endif           ! if pot_eq                                        !srv 13.07.05 29.01.20 }
+      call b2prof_lap(12,'ns_potential')   !! timer
 
       if(switch%b2news_iout .ne. 0) then                                 !srv 12.07.05 {
         call my_out_us(70,nCv,0,st%dv%respo,'b2news__respo')
@@ -637,9 +658,11 @@ csw 11oct2012 added check on Coriolis force (taken from b2news)
         st%co%cssb = 0.0_R8
       endif
 
+      call b2prof_lap(10,'ns_misc')   !! timer
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NEWS_UNDERSCORE_M_LOOP3))
 !! FR possible loop (3) for use with OpenMP
 !$omp parallel do default(none)
+!$omp& private(t0sp)
 !$omp& private(is)
 !$omp& shared(nCv, nFc, nVx, ismain, switch, geo, mpg, st, ns)
 #ifdef DBG
@@ -647,6 +670,7 @@ csw 11oct2012 added check on Coriolis force (taken from b2news)
 #endif
 #endif
       do is = 0, ns-1
+        t0sp = b2prof_now()   !! timer
 *   ..compute partial pressure
         call b2xppb (nCv, st%rt%rza(:,is), st%pl%na(:,is), st%pl%te,
      &    st%pl%ti, st%pl%tn, is, st%dv%pa(:,is))
@@ -656,11 +680,13 @@ csw 11oct2012 added check on Coriolis force (taken from b2news)
 #endif
         call b2tfnb (nCv, nFc, nVx, is, ismain,
      &   switch, geo, mpg, st%pl, st%dv, st%co, st%rt, .false.)
+        call b2prof_sp(3, is, t0sp)   !! timer
       enddo
 #if ( defined(_OPENMP) && !defined(NO_OPENMP_B2NEWS_UNDERSCORE_M_LOOP3))
 !$OMP END PARALLEL DO
 !!FR End of loop (3)
 #endif
+      call b2prof_lap(9,'ns_xppb_tfnb')   !! timer
 
 *   ..compute fne_he, fni_he
 c      with diamagnetic drift part                                       !srv 13.05.99
@@ -737,11 +763,13 @@ csw 30apr2014 added fna_he, 17sep2014 added ua,cvsa
       st%dv%ue = st%dv%ue/st%dv%ne                                       !srv 05.03.11
 !lkw20.03.2023}
 *   ..iterate on heat balance
+      call b2prof_lap(13,'ns_fluxes')   !! timer
       call b2npht (nCv, nFc, nVx, ns, switch, geo, mpg,
      &  ncall_b2news_, ismain, b2news_solving, solveee, solveei,         !srv 22.05.18
      &  solveen, solveet, solvepo, solvemo, solvekt, solvezt, rxf3,
      &  dtim, st%pl, st%dv, st%co, st%rt, st%sr, st%srw,
      &  st%psnl, st_ext)
+      call b2prof_lap(14,'ns_npht')   !! timer
 csw 16aug2011 init potential
       if(switch%pot_eq.eq.0) st%pl%po=0.0_R8                             !srv 13.07.05
       if(switch%pot_eq.eq.2) st%pl%po=3.1_R8*st%pl%te/qe
@@ -811,6 +839,7 @@ csw 26oct2011 recalculate rescaling factors sclrtio/sclalph (SOLPS4)
       endif
 
 * ..return
+      call b2prof_lap(15,'ns_tail')   !! timer
       ncall_b2news_ = ncall_b2news_+1
       call subend ()
       return
