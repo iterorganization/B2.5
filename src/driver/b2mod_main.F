@@ -182,6 +182,10 @@ csw 28feb2011 mpi
 #ifdef B25_EIRENE
         my_pe=rank_mpi
         iunout=7+ifoff
+*   ..open output.XXXX on iunout before Eirene writes anything to it,
+*     otherwise the first write auto-opens fort.7 and find_param
+*     no longer calls eirene_couple_init_output
+        call eirene_couple_init_output
         call eirene_find_param(0)
         do
           call mpi_bcast(ltrigger,1,MPI_LOGICAL,0,
