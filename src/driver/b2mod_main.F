@@ -184,6 +184,9 @@ csw 28feb2011 mpi
         iunout=7+ifoff
         call eirene_find_param(0)
         do
+#ifdef USE_OPENMP_MPI_ALT
+          call b25_alt_barrier
+#endif
           call mpi_bcast(ltrigger,1,MPI_LOGICAL,0,
      .                   MPI_COMM_WORLD,ierr_mpi)
           if(ltrigger) then
@@ -346,6 +349,9 @@ csw
 
 #ifdef USE_MPI
 #ifdef B25_EIRENE
+#ifdef USE_OPENMP_MPI_ALT
+      call b25_alt_barrier
+#endif
       ltrigger=.false.
       call mpi_bcast(ltrigger,1,MPI_LOGICAL,0,
      .                   MPI_COMM_WORLD,ierr_mpi)

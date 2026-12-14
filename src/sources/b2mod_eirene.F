@@ -963,6 +963,9 @@ c           calculated at the end of the previous real time step
             call reinitialize_fort_file(15)
           endif
 c         SINGLE EIRENE CALL
+#ifdef USE_OPENMP_MPI_ALT
+          call b25_alt_barrier
+#endif
           call eirene_eirsrt(last,my_ltime,eirene_step_dt,tflux,
      *     b2brem,b2rad,b2qie(0),b2vdp,
      1     eirene_step_cpu)
@@ -1003,6 +1006,9 @@ c         Calculate averaged source terms from all Eirene calls, if using repeat
      &                             geo, st%pl, st%dv, st_ext)
 csw 25jan2011 LTIME=.false. in eirsrt call
               my_ltime=.false.
+#ifdef USE_OPENMP_MPI_ALT
+              call b25_alt_barrier
+#endif
               call eirene_eirsrt(last,my_ltime,eirene_step_dt,tflux,
      *         b2brem,b2rad,b2qie(0),b2vdp,
      1         eirene_step_cpu)
