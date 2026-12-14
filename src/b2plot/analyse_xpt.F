@@ -60,14 +60,15 @@ c*** Calculate the balances for each cell in question
       allocate(iCx(n_points),
      .         iFxm(n_points),iFxp(n_points),
      .         iFym(n_points),iFyp(n_points))
-      do i=1,n_points !{
+      do i = 1, n_points !{
         iCx(i) = mpg%vxCv(mpg%vxCvP(iVx,1)+i-1)
-        do j=1,mpg%cvFcP(iCx(i),2)
+        do j = 1, mpg%cvFcP(iCx(i),2)
           iFc=mpg%cvFc(mpg%cvFcP(iCx(i),1)+j-1)
           iCv1=mpg%fcCv(iFc,1)
           iCv2=mpg%fcCv(iFc,2)
-          if (mpg%fcFs(iFc).eq.mpg%iFssep.or.
-     ,       (mpg%fcFs(iFc).eq.mpg%iFssep2.and.mpg%iFssep2.ne.0)) then
+          if (mpg%fcFs(iFc).eq.mpg%iFssep(1,1).or.
+     ,       (mpg%fcFs(iFc).eq.mpg%iFssep(1,2).and.
+     ,                         mpg%iFssep(1,2).ne.0)) then
             iFyp(i)=iFc
           else if (mpg%fcFs(iFc).ne.0) then
             iFym(i)=iFc

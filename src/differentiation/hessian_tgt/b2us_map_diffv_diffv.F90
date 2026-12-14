@@ -138,7 +138,7 @@ MODULE B2US_MAP_DIFFV_DIFFV
       INTEGER :: ncv, nfc, nvx, ncg, nci, ncmxvx, ncmxfc, nvmxcv, nvmxfc&
 &     , nfs, nft, nbc, mxnbc, nrc, mxnrc, ncmxnv, ncf, mxncf, mxstencil&
 &     , nfsvxmx, nxpt, nstr, ntgc, nfci
-      INTEGER :: nnreg(0:1), periodic_bc, ifssep, ifssep2
+      INTEGER :: nnreg(0:1), periodic_bc, ifssep(2,2)
       INTEGER, ALLOCATABLE :: cvfcp(:, :)
       INTEGER, ALLOCATABLE :: cvfc(:)
       INTEGER, ALLOCATABLE :: fccv(:, :)
@@ -692,7 +692,6 @@ CONTAINS
     m%cvlbl = 0
 !
     m%ifssep = 0
-    m%ifssep2 = 0
 !
 !      m%cvOMP = 0
 !      m%cvIMP = 0
@@ -2004,8 +2003,8 @@ CONTAINS
         DO i=1,m%vxfcp(m%xpt(iactive), 2)
           ifs = m%fcfs(m%vxfc(m%vxfcp(m%xpt(iactive), 1)+i-1))
           IF (ifs .NE. 0) THEN
-            IF (m%ifssep .EQ. 0) m%ifssep = ifs
-            IF (m%ifssep2 .EQ. 0 .AND. ifs .NE. m%ifssep) m%ifssep2 = &
+            IF (m%ifssep(1,1) .EQ. 0) m%ifssep(1,1) = ifs
+            IF (m%ifssep(1,2) .EQ. 0 .AND. ifs .NE. m%ifssep(1,1)) m%ifssep(1,2) = &
 &               ifs
           END IF
         END DO
@@ -2022,7 +2021,7 @@ CONTAINS
       DO i=1,m%nxpt
         IF (i .GT. 1) m%strvxp(i, 1) = m%strvxp(i-1, 1) + m%strvxp(i-1, &
 &           2)
-        ifs = m%ifssep
+        ifs = m%ifssep(1,1)
         DO j=m%fsfcp(ifs, 1),m%fsfcp(ifs, 1)+m%fsfcp(ifs, 2)-1
           ifc = m%fsfc(j)
           DO k=1,2
@@ -2038,8 +2037,8 @@ CONTAINS
             END IF
           END DO
         END DO
-        IF (m%ifssep2 .GT. 0) THEN
-          ifs = m%ifssep2
+        IF (m%ifssep(1,2) .GT. 0) THEN
+          ifs = m%ifssep(1,2)
           DO j=m%fsfcp(ifs, 1),m%fsfcp(ifs, 1)+m%fsfcp(ifs, 2)-1
             ifc = m%fsfc(j)
             DO k=1,2
@@ -2111,14 +2110,14 @@ CONTAINS
       ALLOCATE(freg(2))
       ifc = 1
       icount = 0
-      DO WHILE (m%ifssep .EQ. 0 .AND. ifc .LE. m%nfc)
+      DO WHILE (m%ifssep(1,1) .EQ. 0 .AND. ifc .LE. m%nfc)
         icv1 = m%fccv(ifc, 1)
         icv2 = m%fccv(ifc, 2)
         IF (m%cvreg(icv1) .NE. m%cvreg(icv2) .AND. m%cvreg(icv1) .NE. 0 &
-&           .AND. m%cvreg(icv2) .NE. 0) m%ifssep = m%fcfs(ifc)
-        IF (m%ifssep .EQ. 0) ifc = ifc + 1
+&           .AND. m%cvreg(icv2) .NE. 0) m%ifssep(1,1) = m%fcfs(ifc)
+        IF (m%ifssep(1,1) .EQ. 0) ifc = ifc + 1
       END DO
-      DO i=m%fsfcp(m%ifssep, 1),m%fsfcp(m%ifssep, 1)+m%fsfcp(m%ifssep, 2&
+      DO i=m%fsfcp(m%ifssep(1,1), 1),m%fsfcp(m%ifssep(1,1), 1)+m%fsfcp(m%ifssep(1,1), 2&
 &         )-1
         ifc = m%fsfc(i)
         DO k=1,2
@@ -2155,11 +2154,11 @@ CONTAINS
       freg(1) = 1
       freg(2) = 2
     ELSE IF (m%nnreg(0) .EQ. 1) THEN
-      CALL IPGETI('b2mwti_jsep', m%ifssep)
+      CALL IPGETI('b2mwti_jsep', m%ifssep(1,1))
       ALLOCATE(freg(2))
       freg(1) = 1
       freg(2) = 2
-      IF (m%ifssep .GT. 0) THEN
+      IF (m%ifssep(1,1) .GT. 0) THEN
         indxpt = 0
         icount = 0
         ALLOCATE(md0%strvxp(nbdirsmax, 1, 2))
@@ -2169,14 +2168,14 @@ CONTAINS
         ALLOCATE(m%strvxp(1, 2))
         m%strvxp(1, 1) = 1
         m%strvxp(1, 2) = 2
-        DO j=m%fsfcp(m%ifssep, 1),m%fsfcp(m%ifssep, 1)+m%fsfcp(m%ifssep&
+        DO j=m%fsfcp(m%ifssep(1,1), 1),m%fsfcp(m%ifssep(1,1), 1)+m%fsfcp(m%ifssep(1,1)&
 &           , 2)-1
           ifc = m%fsfc(j)
           DO k=1,2
             ivx = m%fcvx(ifc, k)
             fccount = 0
             DO l=m%vxfcp(ivx, 1),m%vxfcp(ivx, 1)+m%vxfcp(ivx, 2)-1
-              IF (m%fcfs(m%vxfc(l)) .EQ. m%ifssep) fccount = fccount + 1
+              IF (m%fcfs(m%vxfc(l)) .EQ. m%ifssep(1,1)) fccount = fccount + 1
             END DO
             IF (fccount .EQ. 1) THEN
               icount = icount + 1
@@ -2615,8 +2614,8 @@ CONTAINS
         DO i=1,m%vxfcp(m%xpt(iactive), 2)
           ifs = m%fcfs(m%vxfc(m%vxfcp(m%xpt(iactive), 1)+i-1))
           IF (ifs .NE. 0) THEN
-            IF (m%ifssep .EQ. 0) m%ifssep = ifs
-            IF (m%ifssep2 .EQ. 0 .AND. ifs .NE. m%ifssep) m%ifssep2 = &
+            IF (m%ifssep(1,1) .EQ. 0) m%ifssep(1,1) = ifs
+            IF (m%ifssep(1,2) .EQ. 0 .AND. ifs .NE. m%ifssep(1,1)) m%ifssep(1,2) = &
 &               ifs
           END IF
         END DO
@@ -2629,7 +2628,7 @@ CONTAINS
       DO i=1,m%nxpt
         IF (i .GT. 1) m%strvxp(i, 1) = m%strvxp(i-1, 1) + m%strvxp(i-1, &
 &           2)
-        ifs = m%ifssep
+        ifs = m%ifssep(1,1)
         DO j=m%fsfcp(ifs, 1),m%fsfcp(ifs, 1)+m%fsfcp(ifs, 2)-1
           ifc = m%fsfc(j)
           DO k=1,2
@@ -2645,8 +2644,8 @@ CONTAINS
             END IF
           END DO
         END DO
-        IF (m%ifssep2 .GT. 0) THEN
-          ifs = m%ifssep2
+        IF (m%ifssep(1,2) .GT. 0) THEN
+          ifs = m%ifssep(1,2)
           DO j=m%fsfcp(ifs, 1),m%fsfcp(ifs, 1)+m%fsfcp(ifs, 2)-1
             ifc = m%fsfc(j)
             DO k=1,2
@@ -2706,14 +2705,14 @@ CONTAINS
       ALLOCATE(freg(2))
       ifc = 1
       icount = 0
-      DO WHILE (m%ifssep .EQ. 0 .AND. ifc .LE. m%nfc)
+      DO WHILE (m%ifssep(1,1) .EQ. 0 .AND. ifc .LE. m%nfc)
         icv1 = m%fccv(ifc, 1)
         icv2 = m%fccv(ifc, 2)
         IF (m%cvreg(icv1) .NE. m%cvreg(icv2) .AND. m%cvreg(icv1) .NE. 0 &
-&           .AND. m%cvreg(icv2) .NE. 0) m%ifssep = m%fcfs(ifc)
-        IF (m%ifssep .EQ. 0) ifc = ifc + 1
+&           .AND. m%cvreg(icv2) .NE. 0) m%ifssep(1,1) = m%fcfs(ifc)
+        IF (m%ifssep(1,1) .EQ. 0) ifc = ifc + 1
       END DO
-      DO i=m%fsfcp(m%ifssep, 1),m%fsfcp(m%ifssep, 1)+m%fsfcp(m%ifssep, 2&
+      DO i=m%fsfcp(m%ifssep(1,1), 1),m%fsfcp(m%ifssep(1,1), 1)+m%fsfcp(m%ifssep(1,1), 2&
 &         )-1
         ifc = m%fsfc(i)
         DO k=1,2
@@ -2742,24 +2741,24 @@ CONTAINS
       freg(1) = 1
       freg(2) = 2
     ELSE IF (m%nnreg(0) .EQ. 1) THEN
-      CALL IPGETI('b2mwti_jsep', m%ifssep)
+      CALL IPGETI('b2mwti_jsep', m%ifssep(1,1))
       ALLOCATE(freg(2))
       freg(1) = 1
       freg(2) = 2
-      IF (m%ifssep .GT. 0) THEN
+      IF (m%ifssep(1,1) .GT. 0) THEN
         indxpt = 0
         icount = 0
         ALLOCATE(m%strvxp(1, 2))
         m%strvxp(1, 1) = 1
         m%strvxp(1, 2) = 2
-        DO j=m%fsfcp(m%ifssep, 1),m%fsfcp(m%ifssep, 1)+m%fsfcp(m%ifssep&
+        DO j=m%fsfcp(m%ifssep(1,1), 1),m%fsfcp(m%ifssep(1,1), 1)+m%fsfcp(m%ifssep(1,1)&
 &           , 2)-1
           ifc = m%fsfc(j)
           DO k=1,2
             ivx = m%fcvx(ifc, k)
             fccount = 0
             DO l=m%vxfcp(ivx, 1),m%vxfcp(ivx, 1)+m%vxfcp(ivx, 2)-1
-              IF (m%fcfs(m%vxfc(l)) .EQ. m%ifssep) fccount = fccount + 1
+              IF (m%fcfs(m%vxfc(l)) .EQ. m%ifssep(1,1)) fccount = fccount + 1
             END DO
             IF (fccount .EQ. 1) THEN
               icount = icount + 1

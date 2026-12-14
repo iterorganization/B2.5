@@ -27,7 +27,7 @@
 !srv 23.07.99 04.10.99 17.01.01 09.01.01 31.07.02 01.07.05
 SUBROUTINE B2SIAV_DV(ncv, nfc, nvx, ns, isb, ismain, switch, geo, geod, &
 & mpg, mpgd, mb, ub, ubd, te, ted, ti, tid, nb, ni, nid, ne2, ne2d, rz2&
-& , rz2d, lnlam, lnlamd, hcix_c, hcix_cd, cvsbhz_cl, cvsbhz_cld, smbvh, &
+& , rz2d, lnlam, lnlamd, hcix_c, hcix_cd, cvsbhz_cl, cvsbhz_cld, fac_vis, smbvh, &
 & smbvhd, smbvv, smbvvd, kt_neo, wrk0, wrk0d, wrk1, wrk1d, wrk2, nbdirs)
   USE B2MOD_TYPES
   USE B2MOD_CONSTANTS
@@ -49,6 +49,8 @@ SUBROUTINE B2SIAV_DV(ncv, nfc, nvx, ns, isb, ismain, switch, geo, geod, &
   IMPLICIT NONE
 !   ..input arguments (unchanged on exit)
   INTEGER, INTENT(IN) :: ncv, nfc, nvx, ns, isb, ismain
+  REAL(kind=r8), INTENT(IN) :: fac_vis(nfc)
+  REAL(kind=r8) :: fac_visc(ncv)
   TYPE(GEOMETRY), INTENT(IN) :: geo
   TYPE(GEOMETRY_DIFFV), INTENT(IN) :: geod
   TYPE(MAPPING), INTENT(IN) :: mpg
@@ -170,7 +172,9 @@ SUBROUTINE B2SIAV_DV(ncv, nfc, nvx, ns, isb, ismain, switch, geo, geod, &
 !lk 23.05.06 05.07.07
 !srv 26.10.08
 !
-    IF (switch%addvis .NE. 0.0_R8) THEN
+    IF (switch%addvis .NE. 0.0_R8 .AND. MAXVAL(fac_vis) .NE. 0.0_R8) THEN
+      ! cell-centred viscous drift factor (fac_vis is held on faces)
+      CALL INTCELL_NODIFF(nfc, ncv, mpg, mpg%intcellp, fac_vis, fac_visc)
 !srv 19.01.05 28.03.06 {
 !
 !srv 01.07.09
@@ -568,13 +572,13 @@ SUBROUTINE B2SIAV_DV(ncv, nfc, nvx, ns, isb, ismain, switch, geo, geod, &
       result11 = SQRT(arg11)
       smbvhd = 0.D0
       DO nd=1,nbdirs
-        smbvhd(nd, :, 0) = geo%cvbb(:, 0)*geo%cvhz*switch%addvis*&
+        smbvhd(nd, :, 0) = geo%cvbb(:, 0)*geo%cvhz*switch%addvis*fac_visc*&
 &         result11*geo%cvvol*wrk1d(nd, :)
 !
 !       ..zero out in guard cells
         smbvhd(nd, mpg%nci+1:ncv, 0) = 0.D0
       END DO
-      smbvh(:, 0) = switch%addvis*geo%cvvol*geo%cvbb(:, 0)*result11*geo%&
+      smbvh(:, 0) = switch%addvis*fac_visc*geo%cvvol*geo%cvbb(:, 0)*result11*geo%&
 &       cvhz*wrk1
       smbvh(mpg%nci+1:ncv, 0) = 0.0_R8
 !
@@ -704,7 +708,7 @@ END SUBROUTINE B2SIAV_DV
 !
 !srv 23.07.99 04.10.99 17.01.01 09.01.01 31.07.02 01.07.05
 SUBROUTINE B2SIAV_NODIFF(ncv, nfc, nvx, ns, isb, ismain, switch, geo, &
-& mpg, mb, ub, te, ti, nb, ni, ne2, rz2, lnlam, hcix_c, cvsbhz_cl, smbvh&
+& mpg, mb, ub, te, ti, nb, ni, ne2, rz2, lnlam, hcix_c, cvsbhz_cl, fac_vis, smbvh&
 & , smbvv, kt_neo, wrk0, wrk1, wrk2)
   USE B2MOD_TYPES
   USE B2MOD_CONSTANTS
@@ -725,6 +729,8 @@ SUBROUTINE B2SIAV_NODIFF(ncv, nfc, nvx, ns, isb, ismain, switch, geo, &
   IMPLICIT NONE
 !   ..input arguments (unchanged on exit)
   INTEGER, INTENT(IN) :: ncv, nfc, nvx, ns, isb, ismain
+  REAL(kind=r8), INTENT(IN) :: fac_vis(nfc)
+  REAL(kind=r8) :: fac_visc(ncv)
   TYPE(GEOMETRY), INTENT(IN) :: geo
   TYPE(MAPPING), INTENT(IN) :: mpg
   TYPE(SWITCHES), INTENT(IN) :: switch
@@ -813,7 +819,9 @@ SUBROUTINE B2SIAV_NODIFF(ncv, nfc, nvx, ns, isb, ismain, switch, geo, &
 !lk 23.05.06 05.07.07
 !srv 26.10.08
 !
-    IF (switch%addvis .NE. 0.0_R8) THEN
+    IF (switch%addvis .NE. 0.0_R8 .AND. MAXVAL(fac_vis) .NE. 0.0_R8) THEN
+      ! cell-centred viscous drift factor (fac_vis is held on faces)
+      CALL INTCELL_NODIFF(nfc, ncv, mpg, mpg%intcellp, fac_vis, fac_visc)
 !srv 19.01.05 28.03.06 {
 !
 !srv 01.07.09
@@ -1049,7 +1057,7 @@ SUBROUTINE B2SIAV_NODIFF(ncv, nfc, nvx, ns, isb, ismain, switch, geo, &
 !
       arg11 = geo%cvbb(:, 3)
       result11 = SQRT(arg11)
-      smbvh(:, 0) = switch%addvis*geo%cvvol*geo%cvbb(:, 0)*result11*geo%&
+      smbvh(:, 0) = switch%addvis*fac_visc*geo%cvvol*geo%cvbb(:, 0)*result11*geo%&
 &       cvhz*wrk1
 !
 !       ..zero out in guard cells

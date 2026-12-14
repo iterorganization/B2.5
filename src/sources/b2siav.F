@@ -3,7 +3,7 @@
 
       subroutine b2siav (nCv, nFc, nVx, ns, isb, ismain, switch, geo,
      & mpg, mb, ub, te, ti, nb, ni, ne2, rz2, lnlam, hcix_c, cvsbhz_cl,
-     & smbvh, smbvv, kt_neo, wrk0, wrk1, wrk2)                          !srv 23.07.99 04.10.99 17.01.01 09.01.01 31.07.02 01.07.05
+     & fac_vis, smbvh, smbvv, kt_neo, wrk0, wrk1, wrk2)                 !srv 23.07.99 04.10.99 17.01.01 09.01.01 31.07.02 01.07.05
       use b2mod_types
       use b2mod_constants
       use b2mod_b2cmpa
@@ -34,7 +34,8 @@
      & mb, lnlam(nCv),                                                  !srv 01.07.09
      & ub(nCv),
      & te(nCv), ti(nCv), nb(nCv), ni(nCv), ne2(nCv),
-     & hcix_c(nCv), cvsbhz_cl(nFc,0:1), rz2(nCv,0:ns-1)                 !srv 31.07.02
+     & hcix_c(nCv), cvsbhz_cl(nFc,0:1), rz2(nCv,0:ns-1),                !srv 31.07.02
+     & fac_vis(nFc)
 *   ..output arguments (unspecified on entry)
       real (kind=R8), intent(out) ::
      *   smbvh(nCv,0:3), smbvv(nCv,0:3),
@@ -65,7 +66,7 @@
      *     tauia(nCv,0:ns-1), qip0(nCv),                                !srv 23.07.99
      *     qip1(nCv), qipgen(nCv),                                      !srv 23.07.99 19.01.05
      &     tauia1(nCv), alpha1(nCv), nu1(nCv), s2,                      !lk !iyv 02.12.13
-     &     gti(nCv,0:1)
+     &     gti(nCv,0:1), fac_visc(nCv)
 *   ..procedures
       intrinsic sqrt
 *-----------------------------------------------------------------------
@@ -82,7 +83,11 @@
 
       if(isb.eq.ismain) then           !srv 26.10.08
 
-        if (switch%addvis.ne.0.0_R8) then                                      !srv 19.01.05 28.03.06 {
+        if (switch%addvis.ne.0.0_R8 .and.
+     &      maxval(fac_vis).ne.0.0_R8) then                             !srv 19.01.05 28.03.06 22.05.18 {
+
+*       ..cell-centred viscous drift factor (fac_vis is held on faces)
+          call intcell(nFc,nCv,mpg,mpg%intcellP,fac_vis,fac_visc)
 
           call b2ttia (nCv, ns, ti, rz2, ne2, lnlam, tauia)             !srv 01.07.09
 
@@ -260,7 +265,7 @@
           enddo
 
           !calculate the actual source
-          smbvh(:,0) = switch%addvis*geo%cvVol*geo%cvBb(:,0)*
+          smbvh(:,0) = switch%addvis*fac_visc*geo%cvVol*geo%cvBb(:,0)*
      &      sqrt(geo%cvBb(:,3))*geo%cvHz*wrk1
 
 *       ..zero out in guard cells

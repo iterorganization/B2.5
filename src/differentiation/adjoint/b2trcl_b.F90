@@ -865,11 +865,12 @@ SUBROUTINE B2TRCL_B(ncv, nfc, nvx, ns, nscx, iscx, ismain, switch, &
   END IF
 !srv 16.06.08 }
 !
+!   .. pre-compute poloidal differences of te, ti
+  CALL DIFF_P_FWD(ncv, nfc, nvx, 0, geo, mpg, mpgb, pl%te, wrkv, dte)
+  CALL DIFF_P_FWD(ncv, nfc, nvx, 0, geo, mpg, mpgb, pl%ti, wrkv, dti)
+!
   IF (switch%conductive_limit .NE. 0) THEN
 !srv 16.06.08 {
-!   .. pre-compute poloidal differences of te, ti
-    CALL DIFF_P_FWD(ncv, nfc, nvx, 0, geo, mpg, mpgb, pl%te, wrkv, dte)
-    CALL DIFF_P_FWD(ncv, nfc, nvx, 0, geo, mpg, mpgb, pl%ti, wrkv, dti)
 !   .. apply the conductive limit of parallel electron heat flux      !srv 03.06.03 {
     IF (cflim(0) .NE. 0.0_R8) THEN
       DO ifc=1,nfc
@@ -1623,8 +1624,11 @@ SUBROUTINE B2TRCL_B(ncv, nfc, nvx, ns, nscx, iscx, ismain, switch, &
   ELSE IF (branch .EQ. 1) THEN
     dtib = 0.D0
   ELSE
+! conductive_limit = 0: no conductive limits, but dte/dti are always
+! computed (the calf flux limit uses dte), so still reverse diff_p
     collisnumefb = 0.D0
-    GOTO 100
+    dtib = 0.D0
+    GOTO 110
   END IF
   CALL POPCONTROL1B(branch)
   IF (branch .EQ. 0) THEN
@@ -1691,11 +1695,11 @@ SUBROUTINE B2TRCL_B(ncv, nfc, nvx, ns, nscx, iscx, ismain, switch, &
   ELSE
     collisnumefb = 0.D0
   END IF
-  CALL DIFF_P_BWD(ncv, nfc, nvx, 0, geo, mpg, mpgb, pl%ti, plb%ti, wrkv&
-&           , wrkvb, dti, dtib)
+ 110 CALL DIFF_P_BWD(ncv, nfc, nvx, 0, geo, mpg, mpgb, pl%ti, plb%ti, &
+&           wrkv, wrkvb, dti, dtib)
   CALL DIFF_P_BWD(ncv, nfc, nvx, 0, geo, mpg, mpgb, pl%te, plb%te, wrkv&
 &           , wrkvb, dte, dteb)
- 100 CALL POPCONTROL1B(branch)
+  CALL POPCONTROL1B(branch)
   IF (branch .EQ. 0) THEN
     CALL POPCHARACTERARRAY(my_out_folder, 7)
     CALL B2TXNCE_B(mpg, geo, switch, ncv, pl%te, plb%te, dv%ne2, dvb%ne2&
@@ -2914,11 +2918,12 @@ SUBROUTINE B2TRCL_NODIFF(ncv, nfc, nvx, ns, nscx, iscx, ismain, switch, &
   END IF
 !srv 16.06.08 }
 !
+!   .. pre-compute poloidal differences of te, ti
+  CALL DIFF_P_NODIFF(ncv, nfc, nvx, 0, geo, mpg, pl%te, wrkv, dte)
+  CALL DIFF_P_NODIFF(ncv, nfc, nvx, 0, geo, mpg, pl%ti, wrkv, dti)
+!
   IF (switch%conductive_limit .NE. 0) THEN
 !srv 16.06.08 {
-!   .. pre-compute poloidal differences of te, ti
-    CALL DIFF_P_NODIFF(ncv, nfc, nvx, 0, geo, mpg, pl%te, wrkv, dte)
-    CALL DIFF_P_NODIFF(ncv, nfc, nvx, 0, geo, mpg, pl%ti, wrkv, dti)
 !   .. apply the conductive limit of parallel electron heat flux      !srv 03.06.03 {
     IF (cflim(0) .NE. 0.0_R8) THEN
       DO ifc=1,nfc

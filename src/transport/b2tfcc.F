@@ -176,8 +176,8 @@ c the logic statements could be simplified but for now this is not done to impro
 *    ..pre-compute radial differences
        call diff(nCv, nFc, nVx, 0, geo, mpg, pl%na(1,is), wrkVx, dnw)
 
-*    ..interpolate nwe to cell faces
-       call intface(nCv,nFc,mpg%fcCv,wght,nw,nwf)
+*    ..interpolate na to cell faces
+       call intface(nCv,nFc,mpg%fcCv,wght,pl%na(:,is),nwf)
 
        if (.not.is_neutral(is).or.nint(zn(is)).ne.1) then
         do iFc = 1, nFc

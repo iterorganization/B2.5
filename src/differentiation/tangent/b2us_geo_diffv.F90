@@ -1933,8 +1933,8 @@ CONTAINS
                       match_found = .true.
                       mpg%ifdiv(i) = j - mpg%divfcp(i, 1) + 1
                       mpg%ivdiv(i) = ivx1
-                    ELSE IF (mpg%vxfs(ivx1) .EQ. mpg%ifssep .OR. (mpg%&
-&                       vxfs(ivx1) .EQ. mpg%ifssep2 .AND. mpg%ifssep2 &
+                    ELSE IF (mpg%vxfs(ivx1) .EQ. mpg%ifssep(1,1) .OR. (mpg%&
+&                       vxfs(ivx1) .EQ. mpg%ifssep(1,2) .AND. mpg%ifssep(1,2) &
 &                       .GT. 0)) THEN
 ! Two strike points on the same target
 ! We label the active one only
@@ -1950,8 +1950,8 @@ CONTAINS
                       match_found = .true.
                       mpg%ifdiv(i) = j - mpg%divfcp(i, 1) + 1
                       mpg%ivdiv(i) = ivx2
-                    ELSE IF (mpg%vxfs(ivx2) .EQ. mpg%ifssep .OR. (mpg%&
-&                       vxfs(ivx2) .EQ. mpg%ifssep2 .AND. mpg%ifssep2 &
+                    ELSE IF (mpg%vxfs(ivx2) .EQ. mpg%ifssep(1,1) .OR. (mpg%&
+&                       vxfs(ivx2) .EQ. mpg%ifssep(1,2) .AND. mpg%ifssep(1,2) &
 &                       .GT. 0)) THEN
 ! Two strike points on the same target
 ! We label the active one only
@@ -2166,7 +2166,7 @@ CONTAINS
       icv2 = mpg%fccv(ifc, 2)
       IF ((((mpg%cvonclosedsurface(icv1) .OR. icv1 .GT. mpg%nci) .AND. (&
 &         mpg%cvonclosedsurface(icv2) .OR. icv2 .GT. mpg%nci)) .OR. ifs &
-&         .EQ. mpg%ifssep) .OR. (ifs .EQ. mpg%ifssep2 .AND. mpg%ifssep2 &
+&         .EQ. mpg%ifssep(1,1)) .OR. (ifs .EQ. mpg%ifssep(1,2) .AND. mpg%ifssep(1,2) &
 &         .GT. 0)) THEN
         DO j=mpg%fsvxp(ifs, 1),mpg%fsvxp(ifs, 1)+mpg%fsvxp(ifs, 2)-1
           ivx = mpg%fsvx(j)
@@ -2357,9 +2357,20 @@ CONTAINS
           ifs = mpg%fcfs(mpg%vxfc(mpg%vxfcp(mpg%xpt(mpg%iactive), 1)+i-1&
 &           ))
           IF (ifs .NE. 0) THEN
-            IF (mpg%ifssep .EQ. 0) mpg%ifssep = ifs
-            IF (mpg%ifssep2 .EQ. 0 .AND. ifs .NE. mpg%ifssep) mpg%&
-&             ifssep2 = ifs
+            IF (mpg%ifssep(1,1) .EQ. 0) mpg%ifssep(1,1) = ifs
+            IF (mpg%ifssep(1,2) .EQ. 0 .AND. ifs .NE. mpg%ifssep(1,1)) mpg%&
+&             ifssep(1,2) = ifs
+          END IF
+        END DO
+      END IF
+      IF (mpg%iinactive .NE. 0) THEN
+        DO i=1,mpg%vxfcp(mpg%xpt(mpg%iinactive), 2)
+          ifs = mpg%fcfs(mpg%vxfc(mpg%vxfcp(mpg%xpt(mpg%iinactive), 1)+i-1&
+&           ))
+          IF (ifs .NE. 0) THEN
+            IF (mpg%ifssep(2,1) .EQ. 0) mpg%ifssep(2,1) = ifs
+            IF (mpg%ifssep(2,2) .EQ. 0 .AND. ifs .NE. mpg%ifssep(2,1)) mpg%&
+&             ifssep(2,2) = ifs
           END IF
         END DO
       END IF
@@ -2376,7 +2387,9 @@ CONTAINS
         IF (i .GT. 1) mpg%strvxp(i, 1) = mpg%strvxp(i-1, 1) + mpg%strvxp&
 &           (i-1, 2)
         IF (i .EQ. mpg%iactive) THEN
-          ifs = mpg%ifssep
+          ifs = mpg%ifssep(1,1)
+        ELSE IF (i .EQ. mpg%iinactive) THEN
+          ifs = mpg%ifssep(2,1)
         ELSE
           ifs = mpg%vxfs(mpg%xpt(i))
         END IF
@@ -2395,27 +2408,31 @@ CONTAINS
             END IF
           END DO
         END DO
-        IF (mpg%ifssep2 .GT. 0) THEN
-          IF (i .EQ. mpg%iinactive .OR. i .EQ. mpg%iactive) THEN
-            ifs = mpg%ifssep2
-            DO j=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(ifs, 2)-1
-              ifc = mpg%fsfc(j)
-              DO k=1,2
-                ivx = mpg%fcvx(ifc, k)
-                fccount = 0
-                DO l=mpg%vxfcp(ivx, 1),mpg%vxfcp(ivx, 1)+mpg%vxfcp(ivx, &
+        IF (i .EQ. mpg%iactive) THEN
+          ifs = mpg%ifssep(1,2)
+        ELSE IF (i .EQ. mpg%iinactive) THEN
+          ifs = mpg%ifssep(2,2)
+        ELSE
+          ifs = 0
+        END IF
+        IF (ifs .GT. 0) THEN
+          DO j=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(ifs, 2)-1
+            ifc = mpg%fsfc(j)
+            DO k=1,2
+              ivx = mpg%fcvx(ifc, k)
+              fccount = 0
+              DO l=mpg%vxfcp(ivx, 1),mpg%vxfcp(ivx, 1)+mpg%vxfcp(ivx, &
 &                   2)-1
-                  IF (mpg%fcfs(mpg%vxfc(l)) .EQ. ifs) fccount = fccount &
+                IF (mpg%fcfs(mpg%vxfc(l)) .EQ. ifs) fccount = fccount &
 &                     + 1
-                END DO
-                IF (fccount .EQ. 1) THEN
-                  icount = icount + 1
-                  mpg%strvxp(i, 2) = mpg%strvxp(i, 2) + 1
-                  indxpt(icount) = ivx
-                END IF
               END DO
+              IF (fccount .EQ. 1) THEN
+                icount = icount + 1
+                mpg%strvxp(i, 2) = mpg%strvxp(i, 2) + 1
+                indxpt(icount) = ivx
+              END IF
             END DO
-          END IF
+          END DO
         END IF
       END DO
       mpg%nstr = icount
@@ -2478,17 +2495,17 @@ CONTAINS
       ALLOCATE(freg(2))
       ifc = 1
       icount = 0
-      DO WHILE (mpg%ifssep .EQ. 0 .AND. ifc .LE. mpg%nfc)
+      DO WHILE (mpg%ifssep(1,1) .EQ. 0 .AND. ifc .LE. mpg%nfc)
         icv1 = mpg%fccv(ifc, 1)
         icv2 = mpg%fccv(ifc, 2)
         IF (mpg%cvreg(icv1) .NE. mpg%cvreg(icv2) .AND. mpg%cvreg(icv1) &
-&           .NE. 0 .AND. mpg%cvreg(icv2) .NE. 0) mpg%ifssep = mpg%fcfs(&
+&           .NE. 0 .AND. mpg%cvreg(icv2) .NE. 0) mpg%ifssep(1,1) = mpg%fcfs(&
 &           ifc)
-        IF (mpg%ifssep .EQ. 0) ifc = ifc + 1
+        IF (mpg%ifssep(1,1) .EQ. 0) ifc = ifc + 1
       END DO
-      IF (mpg%ifssep .GT. 0) THEN
-        DO i=mpg%fsfcp(mpg%ifssep, 1),mpg%fsfcp(mpg%ifssep, 1)+mpg%fsfcp&
-&           (mpg%ifssep, 2)-1
+      IF (mpg%ifssep(1,1) .GT. 0) THEN
+        DO i=mpg%fsfcp(mpg%ifssep(1,1), 1),mpg%fsfcp(mpg%ifssep(1,1), 1)+mpg%fsfcp&
+&           (mpg%ifssep(1,1), 2)-1
           ifc = mpg%fsfc(i)
           DO k=1,2
             ivx = mpg%fcvx(ifc, k)
@@ -2526,27 +2543,27 @@ CONTAINS
       END IF
     END IF
 !
-    IF (mpg%nnreg(0) .EQ. 1 .AND. mpg%ifssep .EQ. 0) THEN
+    IF (mpg%nnreg(0) .EQ. 1 .AND. mpg%ifssep(1,1) .EQ. 0) THEN
       DO icv=1,mpg%nci
-        IF (mpg%ifssep .LE. 0) THEN
+        IF (mpg%ifssep(1,1) .LE. 0) THEN
           DO j=mpg%cvfcp(icv, 1),mpg%cvfcp(icv, 1)+mpg%cvfcp(icv, 2)-1
             ifc = mpg%cvfc(j)
             IF (mpg%fccv(ifc, 1) .EQ. icv) icn = mpg%fccv(ifc, 2)
             IF (mpg%fccv(ifc, 2) .EQ. icv) icn = mpg%fccv(ifc, 1)
             IF (icn .LE. mpg%nci) THEN
               IF (mpg%cvonclosedsurface(icv) .NEQV. mpg%&
-&                 cvonclosedsurface(icn)) mpg%ifssep = mpg%fcfs(ifc)
+&                 cvonclosedsurface(icn)) mpg%ifssep(1,1) = mpg%fcfs(ifc)
             END IF
           END DO
         END IF
       END DO
-      IF (mpg%ifssep .EQ. 0) CALL IPGETI('b2mwti_jsep', mpg%ifssep)
+      IF (mpg%ifssep(1,1) .EQ. 0) CALL IPGETI('b2mwti_jsep', mpg%ifssep(1,1))
       IF (.NOT.ALLOCATED(freg)) THEN
         ALLOCATE(freg(2))
       END IF
       freg(1) = 1
       freg(2) = 2
-      IF (mpg%ifssep .GT. 0) THEN
+      IF (mpg%ifssep(1,1) .GT. 0) THEN
         indxpt = 0
         icount = 0
         ALLOCATE(mpgd%strvxp(nbdirsmax,1, 2))
@@ -2556,14 +2573,14 @@ CONTAINS
         ALLOCATE(mpg%strvxp(1, 2))
         mpg%strvxp(1, 1) = 1
         mpg%strvxp(1, 2) = 2
-        DO j=mpg%fsfcp(mpg%ifssep, 1),mpg%fsfcp(mpg%ifssep, 1)+mpg%fsfcp&
-&           (mpg%ifssep, 2)-1
+        DO j=mpg%fsfcp(mpg%ifssep(1,1), 1),mpg%fsfcp(mpg%ifssep(1,1), 1)+mpg%fsfcp&
+&           (mpg%ifssep(1,1), 2)-1
           ifc = mpg%fsfc(j)
           DO k=1,2
             ivx = mpg%fcvx(ifc, k)
             fccount = 0
             DO l=mpg%vxfcp(ivx, 1),mpg%vxfcp(ivx, 1)+mpg%vxfcp(ivx, 2)-1
-              IF (mpg%fcfs(mpg%vxfc(l)) .EQ. mpg%ifssep) fccount = &
+              IF (mpg%fcfs(mpg%vxfc(l)) .EQ. mpg%ifssep(1,1)) fccount = &
 &                 fccount + 1
             END DO
             IF (fccount .EQ. 1) THEN
@@ -2962,9 +2979,20 @@ CONTAINS
           ifs = mpg%fcfs(mpg%vxfc(mpg%vxfcp(mpg%xpt(mpg%iactive), 1)+i-1&
 &           ))
           IF (ifs .NE. 0) THEN
-            IF (mpg%ifssep .EQ. 0) mpg%ifssep = ifs
-            IF (mpg%ifssep2 .EQ. 0 .AND. ifs .NE. mpg%ifssep) mpg%&
-&             ifssep2 = ifs
+            IF (mpg%ifssep(1,1) .EQ. 0) mpg%ifssep(1,1) = ifs
+            IF (mpg%ifssep(1,2) .EQ. 0 .AND. ifs .NE. mpg%ifssep(1,1)) mpg%&
+&             ifssep(1,2) = ifs
+          END IF
+        END DO
+      END IF
+      IF (mpg%iinactive .NE. 0) THEN
+        DO i=1,mpg%vxfcp(mpg%xpt(mpg%iinactive), 2)
+          ifs = mpg%fcfs(mpg%vxfc(mpg%vxfcp(mpg%xpt(mpg%iinactive), 1)+i-1&
+&           ))
+          IF (ifs .NE. 0) THEN
+            IF (mpg%ifssep(2,1) .EQ. 0) mpg%ifssep(2,1) = ifs
+            IF (mpg%ifssep(2,2) .EQ. 0 .AND. ifs .NE. mpg%ifssep(2,1)) mpg%&
+&             ifssep(2,2) = ifs
           END IF
         END DO
       END IF
@@ -2977,7 +3005,9 @@ CONTAINS
         IF (i .GT. 1) mpg%strvxp(i, 1) = mpg%strvxp(i-1, 1) + mpg%strvxp&
 &           (i-1, 2)
         IF (i .EQ. mpg%iactive) THEN
-          ifs = mpg%ifssep
+          ifs = mpg%ifssep(1,1)
+        ELSE IF (i .EQ. mpg%iinactive) THEN
+          ifs = mpg%ifssep(2,1)
         ELSE
           ifs = mpg%vxfs(mpg%xpt(i))
         END IF
@@ -2996,27 +3026,31 @@ CONTAINS
             END IF
           END DO
         END DO
-        IF (mpg%ifssep2 .GT. 0) THEN
-          IF (i .EQ. mpg%iinactive .OR. i .EQ. mpg%iactive) THEN
-            ifs = mpg%ifssep2
-            DO j=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(ifs, 2)-1
-              ifc = mpg%fsfc(j)
-              DO k=1,2
-                ivx = mpg%fcvx(ifc, k)
-                fccount = 0
-                DO l=mpg%vxfcp(ivx, 1),mpg%vxfcp(ivx, 1)+mpg%vxfcp(ivx, &
+        IF (i .EQ. mpg%iactive) THEN
+          ifs = mpg%ifssep(1,2)
+        ELSE IF (i .EQ. mpg%iinactive) THEN
+          ifs = mpg%ifssep(2,2)
+        ELSE
+          ifs = 0
+        END IF
+        IF (ifs .GT. 0) THEN
+          DO j=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(ifs, 2)-1
+            ifc = mpg%fsfc(j)
+            DO k=1,2
+              ivx = mpg%fcvx(ifc, k)
+              fccount = 0
+              DO l=mpg%vxfcp(ivx, 1),mpg%vxfcp(ivx, 1)+mpg%vxfcp(ivx, &
 &                   2)-1
-                  IF (mpg%fcfs(mpg%vxfc(l)) .EQ. ifs) fccount = fccount &
+                IF (mpg%fcfs(mpg%vxfc(l)) .EQ. ifs) fccount = fccount &
 &                     + 1
-                END DO
-                IF (fccount .EQ. 1) THEN
-                  icount = icount + 1
-                  mpg%strvxp(i, 2) = mpg%strvxp(i, 2) + 1
-                  indxpt(icount) = ivx
-                END IF
               END DO
+              IF (fccount .EQ. 1) THEN
+                icount = icount + 1
+                mpg%strvxp(i, 2) = mpg%strvxp(i, 2) + 1
+                indxpt(icount) = ivx
+              END IF
             END DO
-          END IF
+          END DO
         END IF
       END DO
       mpg%nstr = icount
@@ -3067,17 +3101,17 @@ CONTAINS
       ALLOCATE(freg(2))
       ifc = 1
       icount = 0
-      DO WHILE (mpg%ifssep .EQ. 0 .AND. ifc .LE. mpg%nfc)
+      DO WHILE (mpg%ifssep(1,1) .EQ. 0 .AND. ifc .LE. mpg%nfc)
         icv1 = mpg%fccv(ifc, 1)
         icv2 = mpg%fccv(ifc, 2)
         IF (mpg%cvreg(icv1) .NE. mpg%cvreg(icv2) .AND. mpg%cvreg(icv1) &
-&           .NE. 0 .AND. mpg%cvreg(icv2) .NE. 0) mpg%ifssep = mpg%fcfs(&
+&           .NE. 0 .AND. mpg%cvreg(icv2) .NE. 0) mpg%ifssep(1,1) = mpg%fcfs(&
 &           ifc)
-        IF (mpg%ifssep .EQ. 0) ifc = ifc + 1
+        IF (mpg%ifssep(1,1) .EQ. 0) ifc = ifc + 1
       END DO
-      IF (mpg%ifssep .GT. 0) THEN
-        DO i=mpg%fsfcp(mpg%ifssep, 1),mpg%fsfcp(mpg%ifssep, 1)+mpg%fsfcp&
-&           (mpg%ifssep, 2)-1
+      IF (mpg%ifssep(1,1) .GT. 0) THEN
+        DO i=mpg%fsfcp(mpg%ifssep(1,1), 1),mpg%fsfcp(mpg%ifssep(1,1), 1)+mpg%fsfcp&
+&           (mpg%ifssep(1,1), 2)-1
           ifc = mpg%fsfc(i)
           DO k=1,2
             ivx = mpg%fcvx(ifc, k)
@@ -3107,40 +3141,40 @@ CONTAINS
       END IF
     END IF
 !
-    IF (mpg%nnreg(0) .EQ. 1 .AND. mpg%ifssep .EQ. 0) THEN
+    IF (mpg%nnreg(0) .EQ. 1 .AND. mpg%ifssep(1,1) .EQ. 0) THEN
       DO icv=1,mpg%nci
-        IF (mpg%ifssep .LE. 0) THEN
+        IF (mpg%ifssep(1,1) .LE. 0) THEN
           DO j=mpg%cvfcp(icv, 1),mpg%cvfcp(icv, 1)+mpg%cvfcp(icv, 2)-1
             ifc = mpg%cvfc(j)
             IF (mpg%fccv(ifc, 1) .EQ. icv) icn = mpg%fccv(ifc, 2)
             IF (mpg%fccv(ifc, 2) .EQ. icv) icn = mpg%fccv(ifc, 1)
             IF (icn .LE. mpg%nci) THEN
               IF (mpg%cvonclosedsurface(icv) .NEQV. mpg%&
-&                 cvonclosedsurface(icn)) mpg%ifssep = mpg%fcfs(ifc)
+&                 cvonclosedsurface(icn)) mpg%ifssep(1,1) = mpg%fcfs(ifc)
             END IF
           END DO
         END IF
       END DO
-      IF (mpg%ifssep .EQ. 0) CALL IPGETI('b2mwti_jsep', mpg%ifssep)
+      IF (mpg%ifssep(1,1) .EQ. 0) CALL IPGETI('b2mwti_jsep', mpg%ifssep(1,1))
       IF (.NOT.ALLOCATED(freg)) THEN
         ALLOCATE(freg(2))
       END IF
       freg(1) = 1
       freg(2) = 2
-      IF (mpg%ifssep .GT. 0) THEN
+      IF (mpg%ifssep(1,1) .GT. 0) THEN
         indxpt = 0
         icount = 0
         ALLOCATE(mpg%strvxp(1, 2))
         mpg%strvxp(1, 1) = 1
         mpg%strvxp(1, 2) = 2
-        DO j=mpg%fsfcp(mpg%ifssep, 1),mpg%fsfcp(mpg%ifssep, 1)+mpg%fsfcp&
-&           (mpg%ifssep, 2)-1
+        DO j=mpg%fsfcp(mpg%ifssep(1,1), 1),mpg%fsfcp(mpg%ifssep(1,1), 1)+mpg%fsfcp&
+&           (mpg%ifssep(1,1), 2)-1
           ifc = mpg%fsfc(j)
           DO k=1,2
             ivx = mpg%fcvx(ifc, k)
             fccount = 0
             DO l=mpg%vxfcp(ivx, 1),mpg%vxfcp(ivx, 1)+mpg%vxfcp(ivx, 2)-1
-              IF (mpg%fcfs(mpg%vxfc(l)) .EQ. mpg%ifssep) fccount = &
+              IF (mpg%fcfs(mpg%vxfc(l)) .EQ. mpg%ifssep(1,1)) fccount = &
 &                 fccount + 1
             END DO
             IF (fccount .EQ. 1) THEN

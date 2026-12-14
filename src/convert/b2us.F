@@ -128,6 +128,19 @@
       call cfverr (ninp(1), b2fgmtry_version)                          !xpb
       call cfverr (ninp(2), b2fparam_version)                          !xpb
       call cfverr (ninp(3), b2fstati_version)                          !xpb
+*   ..obtain ns from parameters file b2fpardf
+      call cfruin (ninp(2), 1, idum, 'ns')
+      ns = idum(0)
+      call xertst (1.le.ns, 'faulty input ns from parameters file')
+*   ..read physics common
+      call cfruch (ninp(2), 120, lblcp, 'label')
+      call b2rucp (ninp(2), b2fparam_version, ns)
+*   ..read revised parameters in physics common
+*     (ninp(0) need supply only parameters that are to be changed from
+*     the values read in as default physics common.)
+      call b2rfcp (ninp(0), ns)
+*   ..test parameters
+      call b2xvcp (ns)
 *   ..read and echo code internal parameters
     1 continue
        read (ninp(0),'(a)',end=2,err=91) line
@@ -271,22 +284,6 @@ c      hz = 1.0_R8*(1.0_R8-fac_hz)+fac_hz*vol/hx/hy
         call ipgeti ('b2mndr_use_9pt_stencil', switch%use_9pt_stencil)
         call init_geometry (mpg, gm, switch)
       endif
-
-*   ..obtain ns from parameters file b2fpardf
-      call cfruin (ninp(2), 1, idum, 'ns')
-      ns = idum(0)
-      call xertst (1.le.ns, 'faulty input ns from parameters file')
-*   ..read physics common
-      call cfruch (ninp(2), 120, lblcp, 'label')
-      call b2rucp (ninp(2), b2fparam_version, ns)
-*   ..read revised parameters in physics common
-*     (ninp(0) need supply only parameters that are to be changed from
-*     the values read in as default physics common.)
-      rewind(ninp(0))
-      call b2rflb (ninp(0), lblmn(61:120))
-      call b2rfcp (ninp(0), ns)
-*   ..test parameters
-      call b2xvcp (ns)
 
 *   ..reading/converting the b2fstati file
       if (b2fstati_version.lt.'03.002.000') then
@@ -493,7 +490,8 @@ c      hz = 1.0_R8*(1.0_R8-fac_hz)+fac_hz*vol/hx/hy
       end if
 
 *   ..build/convert the triangle mesh
-      call prep_triangles(nout(0),mpg, gm, tria_mode)
+      if (use_eirene.ne.0)
+     . call prep_triangles(nout(0),mpg, gm, tria_mode)
 
 *   ..convert feedback schemes (if present!)
       filename='b2.feedback_control.parameters'

@@ -62,8 +62,8 @@ c
      &             mpg%fcCv(iFc,2).eq.cvlist(iy-iystart+1)).or.
      &            (mpg%fcCv(iFc,2).eq.cvlist(iy-iystart).and.
      &             mpg%fcCv(iFc,1).eq.cvlist(iy-iystart+1))) then
-                if (mpg%fcFs(iFc).eq.mpg%iFssep.or.
-     &              mpg%fcFs(iFc).eq.mpg%iFssep2) isep = iy-iystart
+                if (mpg%fcFs(iFc).eq.mpg%iFssep(1,1).or.
+     &              mpg%fcFs(iFc).eq.mpg%iFssep(1,2)) isep = iy-iystart
                 if (isep.eq.0 .and. mpg%nXpt.gt.1) then
                   do j = 1, mpg%nXpt
                     if (mpg%vxFs(mpg%Xpt(j)).eq.mpg%fcFs(iFc)) then
@@ -82,11 +82,14 @@ c
             iVn2 = mpg%fcVx(iFn,2)
             if (iVx1.eq.iVn1.or.iVx1.eq.iVn2) iVx = iVx1
             if (iVx2.eq.iVn1.or.iVx2.eq.iVn2) iVx = iVx2
-            if (mpg%iFssep2.gt.0) then
-              if (mpg%vxFs(iVx).eq.mpg%iFssep2) isep = iy-iystart
+            if (mpg%iFssep(2,1).gt.0.or.mpg%iFssep(2,2).gt.0) then
+              if (mpg%vxFs(iVx).eq.mpg%iFssep(2,1)) isep = iy-iystart
+              if (mpg%vxFs(iVx).eq.mpg%iFssep(2,2)) isep = iy-iystart
             end if
-            if (mpg%iFssep.gt.0) then ! done second so the main separatrix wins
-              if (mpg%vxFs(iVx).eq.mpg%iFssep) isep = iy-iystart
+            if (mpg%iFssep(1,1).gt.0.or.mpg%iFssep(1,2).gt.0) then
+              ! done second so the main separatrix wins
+              if (mpg%vxFs(iVx).eq.mpg%iFssep(1,1)) isep = iy-iystart
+              if (mpg%vxFs(iVx).eq.mpg%iFssep(1,2)) isep = iy-iystart
             end if
           end if
         end do
@@ -211,7 +214,7 @@ c
             psign = sign(1.0_R8,x2-x1)
             if (plot_vs_norm_psi.or.plot_vs_root_psi) then
               poffset = 1.0_R8
-              pnorm = geo%fsPsi(mpg%iFssep)
+              pnorm = geo%fsPsi(mpg%iFssep(1,1))
             end if
             do iy = iystart, iyend
               iCv=mpg%imapCv(ix,iy)
@@ -581,7 +584,7 @@ c
           psign = sign(1.0_R8,x2-x1)
           if (plot_vs_norm_psi.or.plot_vs_root_psi) then
             poffset = 1.0_R8
-            pnorm = geo%fsPsi(mpg%iFssep)
+            pnorm = geo%fsPsi(mpg%iFssep(1,1))
           end if
           do j = 1, nimp
             iCv=imp(j)
@@ -870,7 +873,7 @@ c
           psign = sign(1.0_R8,x2-x1)
           if (plot_vs_norm_psi.or.plot_vs_root_psi) then
             poffset = 1.0_R8
-            pnorm = geo%fsPsi(mpg%iFssep)
+            pnorm = geo%fsPsi(mpg%iFssep(1,1))
           end if
           do j = 1, nomp
             iCv=omp(j)
