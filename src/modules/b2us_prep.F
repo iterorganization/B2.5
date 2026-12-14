@@ -77,6 +77,7 @@
      .           ftReg(:), nxreg(:), reg(:,:), ixstart(:,:,:), ftLbl(:),
      .           ixend(:,:,:), iystart(:), iyend(:), nseg(:,:),
      .           verts(:), icornvx(:)
+      integer, save :: use_eirene = 0
       real(R8) :: xco(4), yco(4), babs
       real(R8) :: Xvertices(0:3), Yvertices(0:3)
       logical lfound, classical, bound, cellError, lstart, lgtube
@@ -2423,15 +2424,18 @@
 
       deallocate(icornvx)
 
-      if (icount.eq.0) then
-        write (*,*) 'Found no points to be adapted in block 15'
-      else if (icount.eq.1) then
-        write (*,*) 'Found 1 point to be adapted in block 15:'
-        write (*,*) m%icornVx(1)
-      else
-        write (*,'(a,i4,a)')
-     .   'Found ',icount,' points to be adapted in block 15:'
-        write (*,*) m%icornVx(1:icount)
+      call ipgeti ('b2mndr_eirene', use_eirene)
+      if (use_eirene.ne.0) then
+        if (icount.eq.0) then
+          write (*,*) 'Found no points to be adapted in block 15'
+        else if (icount.eq.1) then
+          write (*,*) 'Found 1 point to be adapted in block 15:'
+          write (*,*) m%icornVx(1)
+        else
+          write (*,'(a,i4,a)')
+     .     'Found ',icount,' points to be adapted in block 15:'
+          write (*,*) m%icornVx(1:icount)
+        end if
       end if
 
       deallocate (icorner)
@@ -2500,15 +2504,15 @@
       call alloc_geometry (gm,
      &  mpg%nCv, mpg%nFc, mpg%nVx, mpg%nFs, mpg%nFt, mpg%nVmxCv)
 
-      call ipgetr('b2us_prep_Qalfmin',gm%Qalfmin)
-      call ipgetr('b2us_prep_Qalfmax',gm%Qalfmax)
-      call ipgetr('b2us_prep_Pbs_reduce_fac',pbs_red_fac)
-      call ipgeti('b2us_prep_mod_hc',mod_hc)
-      call ipgeti('b2us_prep_set_beta_0',set_beta)
-      call ipgeti('b2us_prep_Qalf_mod_style',Qalf_mod_style)
-      write (*,*) "Qalfmin=",gm%Qalfmin
-      write (*,*) "Qalfmax=",gm%Qalfmax
-      write (*,*) "Pbs reduce factor=",pbs_red_fac
+      call ipgetr ('b2us_prep_Qalfmin', gm%Qalfmin)
+      call ipgetr ('b2us_prep_Qalfmax', gm%Qalfmax)
+      call ipgetr ('b2us_prep_Pbs_reduce_fac', pbs_red_fac)
+      call ipgeti ('b2us_prep_mod_hc', mod_hc)
+      call ipgeti ('b2us_prep_set_beta_0', set_beta)
+      call ipgeti ('b2us_prep_Qalf_mod_style', Qalf_mod_style)
+      write (*,*) "Qalfmin=", gm%Qalfmin
+      write (*,*) "Qalfmax=", gm%Qalfmax
+      write (*,*) "Pbs reduce factor=", pbs_red_fac
 
 ! cell volumes
       do iy = -1, ny

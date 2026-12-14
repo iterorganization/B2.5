@@ -502,9 +502,10 @@ CONTAINS
     TYPE(MAPPING), INTENT(IN) :: mpg
     TYPE(GEOMETRY), INTENT(IN) :: geo
     INTEGER, INTENT(IN) :: object
-    INTEGER :: i, icv
+    INTEGER :: i, k, icv, icv1, icv2, ifs
     REAL(kind=r8) :: xpsi_active, xpsi_snowflake
-    LOGICAL :: active
+    LOGICAL :: active, sf_minus
+    LOGICAL, ALLOCATABLE :: is_sol(:)
     EXTERNAL XERRAB, XERTST
     INTRINSIC MAXVAL
     REAL(kind=r8) :: result1
@@ -623,6 +624,69 @@ CONTAINS
           END IF
           RETURN
         END IF
+! psi cannot tell the two X-points apart (e.g. grids imported from
+! gridue files carry no psi): use the topology instead.
+! The main-SOL regions are those of the open cells facing a closed
+! cell across the separatrix (there can be several, as the
+! separatrix runs from one strike point to the other).
+! The secondary X-point lies in the SOL (snowflake minus) if its
+! separatrix has a face bordering a cell of a main-SOL region,
+! else in the private flux region (snowflake plus).
+        ALLOCATE(is_sol(MINVAL(mpg%cvreg(1:mpg%nci)):MAXVAL(mpg%cvreg(1:&
+&                mpg%nci))))
+        is_sol = .false.
+        DO k=1,2
+          ifs = mpg%ifssep(1, k)
+          IF (ifs .GT. 0) THEN
+            DO i=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(ifs, 2)-1
+              icv1 = mpg%fccv(mpg%fsfc(i), 1)
+              icv2 = mpg%fccv(mpg%fsfc(i), 2)
+              IF (icv1 .LE. mpg%nci .AND. icv2 .LE. mpg%nci) THEN
+                IF (mpg%cvonclosedsurface(icv1) .EQV. .true. .AND. mpg%&
+&                   cvonclosedsurface(icv2) .EQV. .false.) is_sol(mpg%&
+&                   cvreg(icv2)) = .true.
+                IF (mpg%cvonclosedsurface(icv2) .EQV. .true. .AND. mpg%&
+&                   cvonclosedsurface(icv1) .EQV. .false.) is_sol(mpg%&
+&                   cvreg(icv1)) = .true.
+              END IF
+            END DO
+          END IF
+        END DO
+        CALL XERTST(ANY(is_sol) .AND. (mpg%ifssep(2, 1) .GT. 0 .OR. mpg%&
+&             ifssep(2, 2) .GT. 0), &
+&   'b2mod_connectivity.geometryId: no psi and cannot locate snowflake X-point'&
+&            )
+        sf_minus = .false.
+        DO k=1,2
+          ifs = mpg%ifssep(2, k)
+          IF (ifs .GT. 0) THEN
+            DO i=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(ifs, 2)-1
+              icv1 = mpg%fccv(mpg%fsfc(i), 1)
+              icv2 = mpg%fccv(mpg%fsfc(i), 2)
+              IF (icv1 .LE. mpg%nci) sf_minus = sf_minus .OR. is_sol(mpg%&
+&                 cvreg(icv1))
+              IF (icv2 .LE. mpg%nci) sf_minus = sf_minus .OR. is_sol(mpg%&
+&                 cvreg(icv2))
+            END DO
+          END IF
+        END DO
+        DEALLOCATE(is_sol)
+        IF (sf_minus) THEN
+          geometryid = geometry_lfs_snowflake_minus
+          IF (firstgmid) THEN
+            CALL LOGMSG(logdebug, 'b2mod_connectivity.geometryId(): iden&
+&tified GEOMETRY_LFS_SNOWFLAKE_MINUS from topology (no psi)')
+            firstgmid = .false.
+          END IF
+        ELSE
+          geometryid = geometry_lfs_snowflake_plus
+          IF (firstgmid) THEN
+            CALL LOGMSG(logdebug, 'b2mod_connectivity.geometryId(): iden&
+&tified GEOMETRY_LFS_SNOWFLAKE_PLUS from topology (no psi)')
+            firstgmid = .false.
+          END IF
+        END IF
+        RETURN
       END IF
       IF (mpg%nnreg(0) .EQ. 8) THEN
         IF (object .EQ. 1) THEN

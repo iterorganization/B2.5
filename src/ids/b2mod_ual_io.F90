@@ -681,11 +681,6 @@ contains
             &             power_neutrals(:), power_incident(:),        &
             &             current_incident(:), electron_power(:),      &
             &             ion_power(:)
-# if ( IMAS_MINOR_VERSION > 36 || IMAS_MAJOR_VERSION > 3 )
-        integer :: iFs, iactive, inactive
-        real(IDS_real) :: xi, yi, xo, yo
-        logical :: found
-# endif
 # ifdef B25_EIRENE
         real(IDS_real), allocatable :: un0(:,:,:), um0(:,:,:)
 # endif
@@ -1516,18 +1511,20 @@ contains
         end do
 # endif
 
-        if (mpg%iFssep.ne.US_GRID_UNDEFINED) then
+        if (mpg%iFssep(1,1).ne.US_GRID_UNDEFINED) then
           u = 0.0_IDS_real
-          do i = mpg%fsFcP(mpg%iFssep,1), &
-               & mpg%fsFcP(mpg%iFssep,1) + mpg%fsFcP(mpg%iFssep,2) - 1
+          do i = mpg%fsFcP(mpg%iFssep(1,1),1), &
+               & mpg%fsFcP(mpg%iFssep(1,1),1) + &
+               & mpg%fsFcP(mpg%iFssep(1,1),2) - 1
             iCv1 = mpg%fcCv(mpg%fsFc(i),1)
             iCv2 = mpg%fcCv(mpg%fsFc(i),2)
             if (mpg%cvOnClosedSurface(iCv1).neqv. &
               & mpg%cvOnClosedSurface(iCv2)) u = u + state%dv%fht(mpg%fsFc(i),1)
           end do
-          if (mpg%iFssep2.ne.US_GRID_UNDEFINED) then
-            do i = mpg%fsFcP(mpg%iFssep2,1), &
-                 & mpg%fsFcP(mpg%iFssep2,1) + mpg%fsFcP(mpg%iFssep2,2) - 1
+          if (mpg%iFssep(1,2).ne.US_GRID_UNDEFINED) then
+            do i = mpg%fsFcP(mpg%iFssep(1,2),1), &
+                 & mpg%fsFcP(mpg%iFssep(1,2),1) + &
+                 & mpg%fsFcP(mpg%iFssep(1,2),2) - 1
               iCv1 = mpg%fcCv(mpg%fsFc(i),1)
               iCv2 = mpg%fcCv(mpg%fsFc(i),2)
               if (mpg%cvOnClosedSurface(iCv1).neqv. &
@@ -1546,7 +1543,7 @@ contains
           u = 0.0_IDS_real
           frac = 0.0_IDS_real
           do iCv = 1, mpg%nCi
-            if (mpg%iFssep.ne.US_GRID_UNDEFINED) then
+            if (mpg%iFssep(1,1).ne.US_GRID_UNDEFINED) then
               psi_average = 0.0_R8
               do i = mpg%cvVxP(iCv,1), mpg%cvVxP(iCv,1) + mpg%cvVxP(iCv,2) - 1
                 iVx = mpg%cvVx(i)
@@ -1554,8 +1551,10 @@ contains
               end do
               psi_average = psi_average / real(mpg%cvVxP(iCv,2))
               match_found = &
-                & (geo%psi_increasing.and.psi_average.lt.geo%fsPsi(mpg%iFssep)).or. &
-                & (.not.geo%psi_increasing.and.psi_average.gt.geo%fsPsi(mpg%iFssep))
+                & (geo%psi_increasing.and. &
+                &  psi_average.lt.geo%fsPsi(mpg%iFssep(1,1))).or. &
+                & (.not.geo%psi_increasing.and. &
+                &  psi_average.gt.geo%fsPsi(mpg%iFssep(1,1)))
             else
               match_found = .false.
             end if
@@ -1618,71 +1617,22 @@ contains
         end select
 
 # if ( IMAS_MINOR_VERSION > 36 || IMAS_MAJOR_VERSION > 3 )
-        iactive = 0
-        do i = 1, mpg%nXpt
-          if (mpg%vxFs(mpg%Xpt(i)).eq.mpg%iFssep .or. &
-           & (mpg%vxFs(mpg%Xpt(i)).eq.mpg%iFssep2.and.mpg%iFssep2.gt.0)) then
-            if (iactive.eq.0) then
-              iactive = i
-            else if (geo%vxY(mpg%Xpt(iactive)).lt.geo%vxY(mpg%Xpt(i))) then
-              iactive = i
-            end if
-          end if
-        end do
-        if (iactive.gt.0) &
+        if (mpg%iactive.gt.0) &
             &  call write_sourced_rz( summary%boundary%x_point_main, &
-            &   geo%vxX(mpg%Xpt(iactive)), geo%vxY(mpg%Xpt(iactive)) )
+            &   geo%vxX(mpg%Xpt(mpg%iactive)), geo%vxY(mpg%Xpt(mpg%iactive)) )
         select case ( plasmaGeometry )
         case ( GEOMETRY_CDN )
           call write_sourced_value( summary%boundary%distance_inner_outer_separatrices, 0.0_IDS_real )
         case ( GEOMETRY_DDN_BOTTOM, GEOMETRY_DDN_TOP, &
                GEOMETRY_LFS_SNOWFLAKE_MINUS )
           if (nomp.gt.0) then
-            inactive = 0
-            do i = 1, mpg%nXpt
-              if (i.eq.iactive) cycle
-              if (mpg%vxFs(mpg%Xpt(i)).eq.mpg%iFssep) cycle
-              iFs = mpg%vxFs(mpg%Xpt(i))
-              if (iFs.gt.0) then
-                if (inactive.eq.0) then
-                  inactive = i
-                else if (iFs.lt.mpg%vxFs(mpg%Xpt(inactive))) then
-                  inactive = i
-                end if
-              end if
-            end do
-            if (inactive.gt.0) then
-              do i = mpg%cvFcP(omp(icsepomp),1), &
-                   & mpg%cvFcP(omp(icsepomp),1) + mpg%cvFcP(omp(icsepomp),2) - 1
-                iFs = mpg%fcFs(mpg%cvFc(i))
-                if (iFs.eq.mpg%iFssep) then
-                  xi = (geo%vxX(mpg%fcVx(mpg%cvFc(i),1)) + &
-                     &  geo%vxX(mpg%fcVx(mpg%cvFc(i),2)))/2.0_R8
-                  yi = (geo%vxY(mpg%fcVx(mpg%cvFc(i),1)) + &
-                     &  geo%vxY(mpg%fcVx(mpg%cvFc(i),2)))/2.0_R8
-                end if
-              end do
-              found = .false.
-              do i = icsepomp, nomp
-                if (found) cycle
-                do j = mpg%cvFcP(omp(i),1), &
-                     & mpg%cvFcP(omp(i),1) + mpg%cvFcP(omp(i),2) - 1
-                  iFs = mpg%fcFs(mpg%cvFc(j))
-                  if (iFs.eq.mpg%vxFs(mpg%Xpt(inactive))) then
-                    found = .true.
-                    xo = (geo%vxX(mpg%fcVx(mpg%cvFc(j),1)) + &
-                       &  geo%vxX(mpg%fcVx(mpg%cvFc(j),2)))/2.0_R8
-                    yo = (geo%vxY(mpg%fcVx(mpg%cvFc(j),1)) + &
-                       &  geo%vxY(mpg%fcVx(mpg%cvFc(j),2)))/2.0_R8
-                  end if
-                end do
-              end do
-              if (found) then
-                u = norm ( xo-xi, yo-yi )
-                call write_sourced_value( &
-                  &  summary%boundary%distance_inner_outer_separatrices, u )
-              end if
+            if (fs_ds_omp(mpg%iFssep(2,1)).gt.0.0_R8) then
+              u = fs_ds_omp(mpg%iFssep(2,1))
+            else if (mpg%iFssep(2,2).gt.0) then
+              u = fs_ds_omp(mpg%iFssep(2,2))
             end if
+            call write_sourced_value( &
+              &  summary%boundary%distance_inner_outer_separatrices, u )
           end if
         end select
 # endif
@@ -8511,10 +8461,12 @@ contains
 # if ( IMAS_MINOR_VERSION > 21 || IMAS_MAJOR_VERSION > 3 )
 ! Summary separatrix data
         allocate( summary%local%separatrix%position%psi( num_time_slices ) )
-        summary%local%separatrix%position%psi( time_sind ) = geo%fsPsi(mpg%iFssep)
+        summary%local%separatrix%position%psi( time_sind ) = &
+         & geo%fsPsi(mpg%iFssep(1,1))
 #  if ( IMAS_MINOR_VERSION > 36 || IMAS_MAJOR_VERSION > 3 )
         allocate( summary%local%separatrix_average%position%psi( num_time_slices ) )
-        summary%local%separatrix_average%position%psi( time_sind ) = geo%fsPsi(mpg%iFssep)
+        summary%local%separatrix_average%position%psi( time_sind ) = &
+         & geo%fsPsi(mpg%iFssep(1,1))
 #  endif
         iCv1 = mpg%fcCv(ifsepomp,1)
         iCv2 = mpg%fcCv(ifsepomp,2)
@@ -10113,10 +10065,12 @@ contains
 #  endif
 ! Summary separatrix data
           allocate( summary%local%separatrix%position%psi( num_batch_slices ) )
-          summary%local%separatrix%position%psi( batch_index ) = geo%fsPsi(mpg%iFssep)
+          summary%local%separatrix%position%psi( batch_index ) = &
+           & geo%fsPsi(mpg%iFssep(1,1))
 #  if ( IMAS_MINOR_VERSION > 36 || IMAS_MAJOR_VERSION > 3 )
           allocate( summary%local%separatrix_average%position%psi( num_batch_slices ) )
-          summary%local%separatrix_average%position%psi( batch_index ) = geo%fsPsi(mpg%iFssep)
+          summary%local%separatrix_average%position%psi( batch_index ) = &
+           & geo%fsPsi(mpg%iFssep(1,1))
 #  endif
           call write_errored_value( summary%local%separatrix%t_e,         &
               &  tesepm_av(nc), tesepm_std(nc) )
@@ -10217,8 +10171,8 @@ contains
     separatrix_average = IDS_REAL_INVALID
     sum = 0.0_IDS_real
     area_sum = 0.0_IDS_real
-    do i = mpg%fsFcP(mpg%iFssep,1), &
-       &   mpg%fsFcP(mpg%iFssep,1) + mpg%fsFcP(mpg%iFssep,2) - 1
+    do i = mpg%fsFcP(mpg%iFssep(1,1),1), &
+       &   mpg%fsFcP(mpg%iFssep(1,1),1) + mpg%fsFcP(mpg%iFssep(1,1),2) - 1
       iFc = mpg%fsFc(i)
       iCv1 = mpg%fcCv(iFc,1)
       iCv2 = mpg%fcCv(iFc,2)
@@ -10228,9 +10182,9 @@ contains
         area_sum = area_sum + geo%fcS(iFc) * weight(iFc)
       end if
     end do
-    if (mpg%iFssep2.gt.0) then
-      do i = mpg%fsFcP(mpg%iFssep2,1), &
-         &   mpg%fsFcP(mpg%iFssep2,1) + mpg%fsFcP(mpg%iFssep2,2) - 1
+    if (mpg%iFssep(1,2).gt.0) then
+      do i = mpg%fsFcP(mpg%iFssep(1,2),1), &
+         &   mpg%fsFcP(mpg%iFssep(1,2),1) + mpg%fsFcP(mpg%iFssep(1,2),2) - 1
         iFc = mpg%fsFc(i)
         iCv1 = mpg%fcCv(iFc,1)
         iCv2 = mpg%fcCv(iFc,2)
@@ -11078,10 +11032,10 @@ contains
         z_min = min(z_min,geo%vxY(iVx))
         z_max = max(z_max,geo%vxY(iVx))
       end do
-      iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep,1))
+      iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(1,1),1))
       r_max = ( geo%vxX(mpg%fcVx(iFc,1)) + geo%vxX(mpg%fcVx(iFc,2)) ) / 2.0_R8
-      do i = mpg%fsFcP(mpg%iFssep,1) + 1, &
-     &       mpg%fsFcP(mpg%iFssep,1) + mpg%fsFcP(mpg%iFssep,2) - 1
+      do i = mpg%fsFcP(mpg%iFssep(1,1),1) + 1, &
+     &       mpg%fsFcP(mpg%iFssep(1,1),1) + mpg%fsFcP(mpg%iFssep(1,1),2) - 1
         iFc = mpg%fsFc(i)
         rFc = ( geo%vxX(mpg%fcVx(iFc,1)) + geo%vxX(mpg%fcVx(iFc,2)) ) / 2.0_R8
         iCv1 = mpg%fcCv(iFc,1)
@@ -11095,10 +11049,10 @@ contains
           icrmax = iCv
         end if
       end do
-      if (mpg%iFssep2.gt.0) then
-        iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep2,1))
-        do i = mpg%fsFcP(mpg%iFssep2,1), &
-     &         mpg%fsFcP(mpg%iFssep2,1) + mpg%fsFcP(mpg%iFssep2,2) - 1
+      if (mpg%iFssep(1,2).gt.0) then
+        iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(1,2),1))
+        do i = mpg%fsFcP(mpg%iFssep(1,2),1), &
+     &         mpg%fsFcP(mpg%iFssep(1,2),1) + mpg%fsFcP(mpg%iFssep(1,2),2) - 1
           iFc = mpg%fsFc(i)
           rFc = ( geo%vxX(mpg%fcVx(iFc,1)) + geo%vxX(mpg%fcVx(iFc,2)) ) / 2.0_R8
           iCv1 = mpg%fcCv(iFc,1)

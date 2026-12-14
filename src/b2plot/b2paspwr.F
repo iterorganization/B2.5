@@ -93,8 +93,13 @@ c*** Calculate the power radiated near the targets
      .             mpg%cvFcP(iCn,1) + mpg%cvFcP(iCn,2) - 1
               iFc = mpg%cvFc(i)
               if (j.eq.mpg%ifdiv(l)) then
-                if (mpg%fcFs(iFc).eq.mpg%iFssep .or.
-     .             (mpg%fcFs(iFc).eq.mpg%iFssep2.and.mpg%iFssep2.ne.0))
+                if (mpg%fcFs(iFc).eq.mpg%iFssep(1,1) .or.
+     .             (mpg%fcFs(iFc).eq.mpg%iFssep(1,2).and.
+     .                               mpg%iFssep(1,2).ne.0).or.
+     .             (mpg%fcFs(iFc).eq.mpg%iFssep(2,1).and.
+     .                               mpg%iFssep(2,1).ne.0).or.
+     .             (mpg%fcFs(iFc).eq.mpg%iFssep(2,2).and.
+     .                               mpg%iFssep(2,2).ne.0))
      >           then
                   if (m.ge.ic) then
                     hlp_area(l)=hlp_area(l)+geo%fcS(iFc)

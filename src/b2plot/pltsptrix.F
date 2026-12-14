@@ -13,7 +13,43 @@ c
       call gslwsc_d(sepwidth)
 #endif
       if(physical) then
-        do iXpt = 1, mpg%nXpt
+        if (mpg%iFssep(1,1).gt.0) then
+          do i = 1, mpg%fsFcP(mpg%iFssep(1,1),2)
+            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(1,1),1)+i-1)
+            iVx1 = mpg%fcVx(iFc,1)
+            iVx2 = mpg%fcVx(iFc,2)
+            call lined_d(geo%vxX(iVx1), geo%vxY(iVx1),
+     &                   geo%vxX(iVx2), geo%vxY(iVx2))
+          end do
+        end if
+        if (mpg%iFssep(1,2).gt.0) then
+          do i = 1, mpg%fsFcP(mpg%iFssep(1,2),2)
+            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(1,2),1)+i-1)
+            iVx1 = mpg%fcVx(iFc,1)
+            iVx2 = mpg%fcVx(iFc,2)
+            call lined_d(geo%vxX(iVx1), geo%vxY(iVx1),
+     &                   geo%vxX(iVx2), geo%vxY(iVx2))
+          end do
+        end if
+        if (mpg%iFssep(2,1).gt.0) then
+          do i = 1, mpg%fsFcP(mpg%iFssep(2,1),2)
+            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(2,1),1)+i-1)
+            iVx1 = mpg%fcVx(iFc,1)
+            iVx2 = mpg%fcVx(iFc,2)
+            call lined_d(geo%vxX(iVx1), geo%vxY(iVx1),
+     &                   geo%vxX(iVx2), geo%vxY(iVx2))
+          end do
+        end if
+        if (mpg%iFssep(2,2).gt.0) then
+          do i = 1, mpg%fsFcP(mpg%iFssep(2,2),2)
+            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(2,2),1)+i-1)
+            iVx1 = mpg%fcVx(iFc,1)
+            iVx2 = mpg%fcVx(iFc,2)
+            call lined_d(geo%vxX(iVx1), geo%vxY(iVx1),
+     &                   geo%vxX(iVx2), geo%vxY(iVx2))
+          end do
+        end if
+        do iXpt = 3, mpg%nXpt
           iFs = mpg%vxFs(mpg%Xpt(iXpt))
           do i = 1, mpg%fsFcP(iFs,2)
             iFc = mpg%fsFc(mpg%fsFcP(iFs,1)+i-1)
@@ -23,18 +59,9 @@ c
      &                   geo%vxX(iVx2), geo%vxY(iVx2))
           end do
         end do
-        if (mpg%nXpt.ge.2.and.mpg%iFssep2.gt.0) then
-          do i = 1, mpg%fsFcP(mpg%iFssep2,2)
-            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep2,1)+i-1)
-            iVx1 = mpg%fcVx(iFc,1)
-            iVx2 = mpg%fcVx(iFc,2)
-            call lined_d(geo%vxX(iVx1), geo%vxY(iVx1),
-     &                   geo%vxX(iVx2), geo%vxY(iVx2))
-          end do
-        end if
-        if (mpg%nXpt.eq.0.and.mpg%iFssep.gt.0) then
-          do i = 1, mpg%fsFcP(mpg%iFssep,2)
-            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep,1)+i-1)
+        if (mpg%nXpt.eq.0.and.mpg%iFssep(1,1).gt.0) then
+          do i = 1, mpg%fsFcP(mpg%iFssep(1,1),2)
+            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(1,1),1)+i-1)
             iVx1 = mpg%fcVx(iFc,1)
             iVx2 = mpg%fcVx(iFc,2)
             call lined_d(geo%vxX(iVx1), geo%vxY(iVx1),
@@ -42,7 +69,51 @@ c
           end do
         end if
       else if(mpg%isClassicalGrid.eq.1) then
-        do iXpt = 1, mpg%nXpt
+        if (mpg%iFssep(1,1).gt.0) then
+          do i = 1, mpg%fsFcP(mpg%iFssep(1,1),2)
+            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(1,1),1)+i-1)
+            iVx1 = mpg%fcVx(iFc,1)
+            iVx2 = mpg%fcVx(iFc,2)
+            call lined_d(real(vxIx(iVx1),R8)-0.5_R8,
+     &                   real(vxIy(iVx1),R8)-0.5_R8,
+     &                   real(vxIx(iVx2),R8)-0.5_R8,
+     &                   real(vxIy(iVx2),R8)-0.5_R8)
+          end do
+        end if
+        if (mpg%iFssep(1,2).gt.0) then
+          do i = 1, mpg%fsFcP(mpg%iFssep(1,2),2)
+            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(1,2),1)+i-1)
+            iVx1 = mpg%fcVx(iFc,1)
+            iVx2 = mpg%fcVx(iFc,2)
+            call lined_d(real(vxIx(iVx1),R8)-0.5_R8,
+     &                   real(vxIy(iVx1),R8)-0.5_R8,
+     &                   real(vxIx(iVx2),R8)-0.5_R8,
+     &                   real(vxIy(iVx2),R8)-0.5_R8)
+          end do
+        end if
+        if (mpg%iFssep(2,1).gt.0) then
+          do i = 1, mpg%fsFcP(mpg%iFssep(2,1),2)
+            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(2,1),1)+i-1)
+            iVx1 = mpg%fcVx(iFc,1)
+            iVx2 = mpg%fcVx(iFc,2)
+            call lined_d(real(vxIx(iVx1),R8)-0.5_R8,
+     &                   real(vxIy(iVx1),R8)-0.5_R8,
+     &                   real(vxIx(iVx2),R8)-0.5_R8,
+     &                   real(vxIy(iVx2),R8)-0.5_R8)
+          end do
+        end if
+        if (mpg%iFssep(2,2).gt.0) then
+          do i = 1, mpg%fsFcP(mpg%iFssep(2,2),2)
+            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(2,2),1)+i-1)
+            iVx1 = mpg%fcVx(iFc,1)
+            iVx2 = mpg%fcVx(iFc,2)
+            call lined_d(real(vxIx(iVx1),R8)-0.5_R8,
+     &                   real(vxIy(iVx1),R8)-0.5_R8,
+     &                   real(vxIx(iVx2),R8)-0.5_R8,
+     &                   real(vxIy(iVx2),R8)-0.5_R8)
+          end do
+        end if
+        do iXpt = 3, mpg%nXpt
           iFs = mpg%vxFs(mpg%Xpt(iXpt))
           do i = 1, mpg%fsFcP(iFs,2)
             iFc = mpg%fsFc(mpg%fsFcP(iFs,1)+i-1)
@@ -54,20 +125,9 @@ c
      &                   real(vxIy(iVx2),R8)-0.5_R8)
           end do
         end do
-        if (mpg%nXpt.ge.2.and.mpg%iFssep2.gt.0) then
-          do i = 1, mpg%fsFcP(mpg%iFssep2,2)
-            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep2,1)+i-1)
-            iVx1 = mpg%fcVx(iFc,1)
-            iVx2 = mpg%fcVx(iFc,2)
-            call lined_d(real(vxIx(iVx1),R8)-0.5_R8,
-     &                   real(vxIy(iVx1),R8)-0.5_R8,
-     &                   real(vxIx(iVx2),R8)-0.5_R8,
-     &                   real(vxIy(iVx2),R8)-0.5_R8)
-          end do
-        end if
-        if (mpg%nXpt.eq.0.and.mpg%iFssep.gt.0) then
-          do i = 1, mpg%fsFcP(mpg%iFssep,2)
-            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep,1)+i-1)
+        if (mpg%nXpt.eq.0.and.mpg%iFssep(1,1).gt.0) then
+          do i = 1, mpg%fsFcP(mpg%iFssep(1,1),2)
+            iFc = mpg%fsFc(mpg%fsFcP(mpg%iFssep(1,1),1)+i-1)
             iVx1 = mpg%fcVx(iFc,1)
             iVx2 = mpg%fcVx(iFc,2)
             call lined_d(real(vxIx(iVx1),R8)-0.5_R8,

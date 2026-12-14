@@ -181,11 +181,8 @@ c
      .  state%dv%ne, zeff, state_ext)
       do ic=1,2
        if (ic.eq.2.and.geometryType.ne.GEOMETRY_CDN) cycle
-       if (ic.eq.1) then
-         iFs = mpg%iFssep
-       else
-         iFs = mpg%iFssep2
-       end if
+       iFs = mpg%iFssep(1,ic)
+       if (iFs.eq.0) cycle
        do i=1,mpg%fsFcP(iFs,2) !{
         iFc = mpg%fsFc(mpg%fsFcP(iFs,1)+i-1)
         if (mpg%cvReg(mpg%fcCv(iFc,1)).gt.mpg%cvReg(mpg%fcCv(iFc,2)))

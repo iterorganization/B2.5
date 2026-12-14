@@ -1624,15 +1624,15 @@ cc BCMOM
         do is=0,ns-1
           if (bcmom(is,ib).eq.13.and.bccon(is,ib).ne.14) then
             bccon(is,ib) = 14
-            write(*,*) 'Automatically changing BCCON to 14'
-            write(*,*) 'to match BCMOM=13 definition'
+            write(*,*) 'Automatically changing BCCON to 14 ' //
+     .       'to match BCMOM=13 definition'
             changed = .true.
           endif
           if (bcmom(is,ib).eq.3) then
             bcmom(is,ib) = 13
             bccon(is,ib) = 14
-            write(*,*) 'Automatically changing BCMOM from 3 to 13'
-            write(*,*) 'and accompanying BCCON to 14'
+            write(*,*) 'Automatically changing BCMOM from 3 to 13 ' //
+     .       'and accompanying BCCON to 14'
             changed = .true.
           endif
         enddo
