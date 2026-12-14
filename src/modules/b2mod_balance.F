@@ -3113,8 +3113,9 @@ cdjm Update ion heat sources
 
       write(*,*) 'Begin writing balance.nc file'
 
-*   ..create the balance.nc file
-      status=nf_create('balance.nc',NF_CLOBBER,ncid)
+*   ..create the balance.nc file, 64-bit offsets (it may pass 2 GiB)
+      status=nf_create('balance.nc',ior(NF_CLOBBER,NF_64BIT_OFFSET),
+     &                 ncid)
       call check_cdf_status(status)
 
 *   ..define all of the dimensions that will be used
