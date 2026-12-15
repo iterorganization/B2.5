@@ -1937,7 +1937,7 @@ c x-flux component
               region(nx,iy,1)=2
            enddo
            do iy = -1, inseliy
-              region(inselix+1,iy,1)=3
+              region(inselix,iy,1)=3
            enddo
            nnreg(1)=3
            do ix = inselix, nx-1-inselix
