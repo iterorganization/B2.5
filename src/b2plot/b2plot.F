@@ -919,7 +919,7 @@ c
      &   state%pl%na(:,is), state%dv%ni(:,1), state%dv%ne2,
      &   state%rt%rz2, state%dv%lnlam,
      &   state%co%hcix_c, state%co%cvsahz_cl(:,:,is),
-     &   smbvh, smbvv, state%co%kt_neo,
+     &   state%dv%fac_vis, smbvh, smbvv, state%co%kt_neo,
      &   wrkcs(1,0), wrkcs(1,1), wrkcs(1,2))
         state%srw%b2npmo_smav(:,:,is)=smbvh(:,:)+smbvv(:,:)
        end do
@@ -1756,9 +1756,6 @@ c
 
       subroutine select_matrix
       integer i, j, is, ix, iy, ibc, iCv, iFc, iFt
-#ifdef WG_TODO
-      integer iso
-#endif
 
       cflag=.true.
       CVALUE: select case (cval)
@@ -4404,27 +4401,14 @@ c     assumes that bb is OK for 1d cases
           call intflux(mpg%nFc,mpg%nCv,mpg,geo,
      *      state%dv%fchdia,state%dv%ni(:,1),mach)
           call copy(mach(1,1),1.0_R8,nz,textbl)
-#ifdef WG_TODO
         case ('niso')
-          description='Isolated region'
+          description='Isolated regions'
           nz=1
           mach(:,0)=0.0_R8
-          do iso=1,nniso
-            do iy=nyiso1(iso),nyiso2(iso)
-              do ix=nxiso1(iso),nxiso2(iso)
-                if(mach(ix,iy,0) .gt. 0.0_R8) then
-                  write(*,'(a,2i4,a,i2,a,i2)')
-     1             'Overlapping isolated region in cell ',
-     2              ix,iy,' for isolated regions ',
-     3              nint(mach(ix,iy,0)),' and ',iso
-                else
-                  mach(ix,iy,0)=iso
-                endif
-              enddo
-            enddo
-           enddo
+          do iCv = 1, mpg%nCv
+            if (mpg%cvReg(iCv).eq.0) mach(iCv,0) = 1.0_R8
+          enddo
           call copy(mach,1.0_R8,nz,textbl)
-#endif
         case ('bc')
           description='Boundary conditions'
           nz=1
@@ -11410,10 +11394,16 @@ c
           call ipush(istack,iistack,nomp)
         case('ifsep')    ! ifsep
           stack_name='integer'
-          call ipush(istack,iistack,mpg%iFssep)
+          call ipush(istack,iistack,mpg%iFssep(1,1))
         case('ifsep2')   ! ifsep2
           stack_name='integer'
-          call ipush(istack,iistack,mpg%iFssep2)
+          call ipush(istack,iistack,mpg%iFssep(1,2))
+        case('ifssep')    ! ifssep
+          stack_name='integer'
+          call ipush(istack,iistack,mpg%iFssep(2,1))
+        case('ifssep2')   ! ifssep2
+          stack_name='integer'
+          call ipush(istack,iistack,mpg%iFssep(2,2))
         case('ixref')    ! ixref
           if(.not.check_classical_grid(mpg)) return
           stack_name='integer'
@@ -12214,95 +12204,3 @@ c calculate neoclassical diagnostics
 
       return
       end subroutine build_reverse_mapping
-
-
-      subroutine set_distances(mpg,geo,nlist,cvlist,isep,ds,wd)
-      use b2us_map
-      use b2us_geo
-      use b2mod_types
-      implicit none
-      type(mapping), intent(in) :: mpg
-      type(geometry), intent(in) :: geo
-      integer, intent(in) :: nlist, isep
-      integer, intent(in) :: cvlist(nlist)
-      real(kind=R8), intent(out) :: ds(nlist), wd(nlist)
-      integer i,j,iFc,iCv1,iCv2,ifound
-      real(kind=R8) :: ds_offset
-      intrinsic sqrt
-
-      ds(1)= 0.0_R8
-      wd(:)= 0.0_R8
-      do i=2,nlist
-        ds(i)=ds(i-1)+
-     &      sqrt((geo%cvX(cvlist(i))-geo%cvX(cvlist(i-1)))**2+
-     &           (geo%cvY(cvlist(i))-geo%cvY(cvlist(i-1)))**2)
-      enddo
-      if(isep.ne.0) then
-        ds_offset=(ds(isep)+ds(isep+1))/2.0_R8
-        do i=1,nlist
-          ds(i)=ds(i)-ds_offset
-        enddo
-      endif
-      i = 1
-      iCv1 = 0
-      do while (iCv1.eq.0 .and. i.le.nlist)
-        if (iCv1.eq.0 .and. cvlist(i).gt.mpg%nCi) then
-          i = i + 1
-        else if (iCv1.eq.0) then
-          iCv1 = cvlist(i)
-        endif
-      enddo
-      i = nlist
-      iCv2 = 0
-      do while (iCv2.eq.0 .and. i.gt.0)
-        if (iCv2.eq.0 .and. cvlist(i).gt.mpg%nCi) then
-          i = i - 1
-        else if (iCv2.eq.0) then
-          iCv2 = cvlist(i)
-        endif
-      enddo
-      call xertst(iCv1.gt.0.and.iCv2.gt.0,
-     & 'List does not include internal cells!')
-      if(.not.mpg%cvOnClosedSurface(iCv1).and.
-     &        mpg%cvOnClosedSurface(iCv2)) then ! flip sign
-        ds(1:nlist)=-ds(1:nlist)
-      endif
-      do i=1,nlist
-        ifound=0
-        do j=1,mpg%cvFcP(cvlist(i),2)
-          iFc=mpg%cvFc(mpg%cvFcP(cvlist(i),1)+j-1)
-          iCv1=mpg%fcCv(iFc,1)
-          iCv2=mpg%fcCv(iFc,2)
-          if(iCv1.eq.cvlist(i)) then
-            if(i.gt.1) then
-              if(iCv2.eq.cvlist(i-1)) then
-                ifound=ifound+1
-                wd(i)=wd(i)+geo%fcHc(iFc,1)
-              endif
-            endif
-            if(i.lt.nlist) then
-              if(iCv2.eq.cvlist(i+1)) then
-                ifound=ifound+1
-                wd(i)=wd(i)+geo%fcHc(iFc,1)
-              endif
-            endif
-          else if(iCv2.eq.cvlist(i)) then
-            if(i.gt.1) then
-              if(iCv1.eq.cvlist(i-1)) then
-                ifound=ifound+1
-                wd(i)=wd(i)+geo%fcHc(iFc,2)
-              endif
-            endif
-            if(i.lt.nlist) then
-              if(iCv1.eq.cvlist(i+1)) then
-                ifound=ifound+1
-                wd(i)=wd(i)+geo%fcHc(iFc,2)
-              endif
-            endif
-          endif
-        enddo
-        if (ifound.eq.1) wd(i)=2.0_R8*wd(i)
-      enddo
-
-      return
-      end subroutine set_distances

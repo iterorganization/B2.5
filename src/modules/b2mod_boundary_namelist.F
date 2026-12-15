@@ -13,6 +13,10 @@ c* Parameters controlling the source scaling procedure are added:
 c*  lcbs          : boundary segments representing the core boundary in B2
 c*  ncbs          : number of these boundary segments
 cank }
+c*  core_boundary : .true. for the boundaries in lcbs, i.e. boundaries
+c*                  on closed flux surfaces, or, on a single-region
+c*                  grid without closed surfaces (slab), a south
+c*                  boundary declared as core in lcbs
       integer NBCD, NNISOD
       parameter (NBCD=DEF_NBC,NNISOD=DEF_NISO)
 #ifdef ALLOCATE_AND_NAMELIST
@@ -54,6 +58,7 @@ cank }
      *   ACCHAR(:)
      *   BC_LIST_CHAR(:,:)
       logical, allocatable, save :: BCCON14_IS(:)
+      logical, allocatable, save :: core_boundary(:)
 #else
       real (kind=R8), save :: CONPAR(0:nsdmax-1,NBCD,3)
       real (kind=R8), save :: MOMPAR(0:nsdmax-1,NBCD,2)
@@ -90,6 +95,7 @@ cank }
       integer, save :: BC_FACES(2*(DEF_NXD+DEF_NYD),NBCD)
       real (kind=R8), save :: BC_FACE_ORI(2*(DEF_NXD+DEF_NYD),NBCD)
       logical, save :: BCCON14_IS(NBCD)
+      logical, save :: core_boundary(NBCD)
 #endif
 csw 18feb2014 added for correct implementation of boundary conditions
 !WG_TODO     integer, allocatable, save :: iftimbound(:)
@@ -267,6 +273,7 @@ csw 18feb2014 added for correct implementation of boundary conditions
       allocate(NIISO(0:nsd-1))
       allocate(lcbs(nbcd_in))
       allocate(BCCON14_IS(nbcd_in))
+      allocate(core_boundary(nbcd_in))
 #else
 #ifdef WG_OUT
       call xertst (nxd.le.DEF_NXD, 'faulty parameter nxd')
@@ -310,6 +317,7 @@ csw 18feb2014 added for correct implementation of boundary conditions
       gammae=0.5_R8
       lbndusr=.false.
       BCCON14_IS = .false.
+      core_boundary = .false.
 !DPC-2003-10-23 set as a ipget parameter      lfeedback=.false.
       nniso=0
       nxiso1=-2
@@ -363,6 +371,7 @@ csw 18feb2014 added for correct implementation of boundary conditions
       deallocate(NIISO)
       deallocate(LCBS)
       deallocate(BCCON14_IS)
+      deallocate(core_boundary)
 #endif
       deallocate(isOnFluxBoundary)
 
@@ -378,7 +387,7 @@ csw 18feb2014 added for correct implementation of boundary conditions
       logical covered, corner, guard_cell, found
       logical is_flux_surface
 
-      logical :: file_ok, todo, assigned
+      logical :: file_ok, todo, assigned, is_closed
       logical, allocatable :: old_style(:), done(:)
       character*260 filename
       external find_file, xerrab, xertst
@@ -484,70 +493,59 @@ c.. Make a list of core boundaries
       end if
       allocate(done(nbc))
       done=.false.
+      assigned=.false.
+      core_boundary=.false.
       do ib=1,nbc
         if(bcchar(ib).eq.'S' .or. bcchar(ib).eq.'A') then
           if(old_style(ib)) then
-            if(on_closed_surface(bcstart(ib),bcpos(ib)) .and.
-     .         on_closed_surface(bcend(ib),bcpos(ib))) then
-              if (.not.todo) then
-                ncbs=ncbs+1
-                lcbs(ncbs)=ib
-                done(ncbs)=.true.
-              else
-                ic = 1
-                assigned = .false.
-                do while (ic.le.ncbs)
-                  if (lcbs(ic).eq.ib) then
-                    call xertst(.not.done(ic),
-     .               'Core boundary already done!')
-                    assigned = .true.
-                    done(ic) = .true.
-                  end if
-                  ic = ic + 1
-                end do
-                if (.not.assigned) then
-                  ncbs = ncbs + 1
-                  done(ncbs) = .true.
-                  lcbs(ncbs) = ib
-                  write(*,*) 'Added boundary ',ib,
-     .             ' to list of core boundaries'
-                end if
-              end if
-            endif
+            is_closed = on_closed_surface(bcstart(ib),bcpos(ib)) .and.
+     .                  on_closed_surface(bcend(ib),bcpos(ib))
           else
-            found = .true.
+            is_closed = .true.
             do ix = 1, bc_list_size(ib)
-              found = found .and.
+              is_closed = is_closed .and.
      .         on_closed_surface(bc_list_x(ix,ib),bc_list_y(ix,ib))
             end do
-            if (found) then
-              if (.not.todo) then
-                ncbs=ncbs+1
-                lcbs(ncbs)=ib
-                done(ncbs)=.true.
-              else
-                ic = 1
-                assigned = .false.
-                do while (ic.le.ncbs)
-                  if (lcbs(ic).eq.ib) then
-                    call xertst(.not.done(ic),
-     .               'Core boundary already done!')
-                    assigned = .true.
-                    done(ic) = .true.
-                  end if
-                  ic = ic + 1
-                end do
-                if (.not.assigned) then
-                  ncbs = ncbs + 1
-                  done(ncbs) = .true.
-                  lcbs(ncbs) = ib
-                  write(*,*) 'Added boundary ',ib,
-     .             ' to list of core boundaries'
-                end if
-              endif
-            endif
-          endif
-        endif
+          end if
+          if (.not.todo .and. is_closed) then
+            ncbs=ncbs+1
+            lcbs(ncbs)=ib
+            done(ncbs)=.true.
+            core_boundary(ib)=.true.
+          else if (todo .and. is_closed) then
+            ic = 1
+            assigned = .false.
+            do while (ic.le.ncbs)
+              if (lcbs(ic).eq.ib) then
+                call xertst(.not.done(ic),
+     .           'Core boundary already done!')
+                core_boundary(ib) = .true.
+                assigned = .true.
+                done(ic) = .true.
+              end if
+              ic = ic + 1
+            end do
+            if (.not.assigned) then
+              ncbs = ncbs + 1
+              done(ncbs) = .true.
+              lcbs(ncbs) = ib
+              core_boundary(ib) = .true.
+              write(*,*) 'Added boundary ',ib,
+     .         ' to list of core boundaries'
+            end if
+          else if (todo .and. nnreg(0).eq.1 .and. .not.assigned) then
+*         ..single-region grid without closed surfaces (slab): the
+*           first south boundary may be declared as an artificial core
+*           boundary through lcbs
+            do ic = 1, ncbs
+              if (lcbs(ic).eq.ib) then
+                core_boundary(ib) = .true.
+                done(ic) = .true.
+              end if
+            end do
+            assigned = .true.
+          end if
+        end if
       enddo
       if (ny.gt.1) then
         if (nnreg(0).gt.1 .or. periodic_bc.eq.1) then
@@ -559,6 +557,8 @@ c.. Make a list of core boundaries
      .   'faulty parameter lcbs')
         call xertst (done(ib),
      .   'Did not find all declared core boundaries!')
+        call xertst (core_boundary(lcbs(ib)),
+     .   'Faulty declaration of core boundaries!')
       enddo
       deallocate(done)
       if ((.not.file_ok).or.(.not.dotest)) then
@@ -963,7 +963,7 @@ c.. Test consistency with region boundaries
       integer :: ian, ien
       character*3 ss
 
-      logical file_ok, todo, assigned
+      logical file_ok, todo, assigned, is_closed
       logical, allocatable :: done(:)
       character*260 filename
 #ifdef LEGACYCOMP
@@ -1056,36 +1056,52 @@ c.. Make a list of core boundaries
         end if
         allocate(done(nbc))
         done=.false.
+        assigned=.false.
+        core_boundary=.false.
         do ib=1,nbc
           if(bcchar(ib).eq.'S' .or. bcchar(ib).eq.'A') then
             ian = m%bcCvP(ib,1)
             ien = m%bcCvP(ib,1) + m%bcCvP(ib,2) - 1
-            if (m%cvOnClosedSurface(m%bcCv(ian,2)) .and.
-     .          m%cvOnClosedSurface(m%bcCv(ien,2))) then
-              if (.not.todo) then
-                ncbs=ncbs+1
-                lcbs(ncbs)=ib
-                done(ncbs)=.true.
-              else
-                ic = 1
-                assigned = .false.
-                do while (ic.le.ncbs)
-                  if (lcbs(ic).eq.ib) then
-                    call xertst(.not.done(ic),
-     .                   'Core boundary already done!')
-                    assigned = .true.
-                    done(ic) = .true.
-                  end if
-                  ic = ic + 1
-                end do
-                if (.not.assigned) then
-                  ncbs = ncbs + 1
-                  done(ncbs) = .true.
-                  lcbs(ncbs) = ib
-                  write(*,*) 'Added boundary ',ib,
-     .                 ' to list of core boundaries'
+            is_closed = m%cvOnClosedSurface(m%bcCv(ian,2)) .and.
+     .                  m%cvOnClosedSurface(m%bcCv(ien,2))
+            if (.not.todo .and. is_closed) then
+              ncbs=ncbs+1
+              lcbs(ncbs)=ib
+              done(ncbs)=.true.
+              core_boundary(ib)=.true.
+            else if (todo .and. is_closed) then
+              ic = 1
+              assigned = .false.
+              do while (ic.le.ncbs)
+                if (lcbs(ic).eq.ib) then
+                  call xertst(.not.done(ic),
+     .                 'Core boundary already done!')
+                  core_boundary(ib) = .true.
+                  assigned = .true.
+                  done(ic) = .true.
                 end if
+                ic = ic + 1
+              end do
+              if (.not.assigned) then
+                ncbs = ncbs + 1
+                done(ncbs) = .true.
+                lcbs(ncbs) = ib
+                core_boundary(ib) = .true.
+                write(*,*) 'Added boundary ',ib,
+     .               ' to list of core boundaries'
               end if
+            else if (todo .and. m%nnreg(0).eq.1 .and.
+     .               .not.assigned) then
+*           ..single-region grid without closed surfaces (slab): the
+*             first south boundary may be declared as an artificial
+*             core boundary through lcbs
+              do ic = 1, ncbs
+                if (lcbs(ic).eq.ib) then
+                  core_boundary(ib) = .true.
+                  done(ic) = .true.
+                end if
+              end do
+              assigned = .true.
             end if
           endif
         enddo
@@ -1100,6 +1116,8 @@ c.. Make a list of core boundaries
      .     'faulty parameter lcbs')
           call xertst (done(ib),
      .     'Did not find all declared core boundaries!')
+          call xertst (core_boundary(lcbs(ib)),
+     .     'Faulty declaration of core boundaries!')
         enddo
         deallocate(done)
       endif
@@ -1150,6 +1168,33 @@ c.. Make a list of core boundaries
   999 call xerrab ('Error while reading BOUNDARY namelist!')
 #endif
       end subroutine read_b2mod_boundary_namelist_us
+
+      logical function core_boundary_face (m, iFc)
+*   ..true. if boundary face iFc belongs to a core boundary
+      implicit none
+      type(mapping), intent(in) :: m
+      integer, intent(in) :: iFc
+      integer :: ib
+      ib = m%fcBc(iFc,2)
+      core_boundary_face = .false.
+      if (ib.gt.0) core_boundary_face = core_boundary(ib)
+      return
+      end function core_boundary_face
+
+      logical function core_boundary_label (lbl)
+*   ..true. if boundary face label lbl belongs to a core boundary
+*     (abcstart/abcend hold the label range of each boundary once the
+*      namelist has been read in, or converted to, label-based form)
+      implicit none
+      integer, intent(in) :: lbl
+      integer :: ib
+      core_boundary_label = .false.
+      do ib = 1, nbc
+        if (core_boundary(ib) .and. lbl.ge.abcstart(ib) .and.
+     .      lbl.le.abcend(ib)) core_boundary_label = .true.
+      end do
+      return
+      end function core_boundary_label
 
       subroutine write_b2mod_boundary_namelist
       implicit none
@@ -1412,7 +1457,7 @@ cwdk also need to correct for degenerate faces?
 ! remove mark from boundary faces
         do ib = 1, m%nbc
           do i = 1,  m%bcFcP(ib,2)
-            iFc = m%bcFc(i)
+            iFc = m%bcFc(m%bcFcP(ib,1)+i-1)
             ifchit(iFc) = ifchit(iFc) - 1
           end do
         end do
@@ -1577,6 +1622,12 @@ cc BCMOM = 13, because it is drift-compatible but gives the same result as the o
       do ib=1,m%nBc
 cc BCMOM
         do is=0,ns-1
+          if (bcmom(is,ib).eq.13.and.bccon(is,ib).ne.14) then
+            bccon(is,ib) = 14
+            write(*,*) 'Automatically changing BCCON to 14'
+            write(*,*) 'to match BCMOM=13 definition'
+            changed = .true.
+          endif
           if (bcmom(is,ib).eq.3) then
             bcmom(is,ib) = 13
             bccon(is,ib) = 14

@@ -98,7 +98,7 @@ c----------------------------------------------------------------------
       contains
 
       subroutine b2wrsep(mpg,geo,ns,state,state_ext,switch)
-      use b2mod_tallies
+      use b2mod_tallies_diffv
       use b2mod_switches_diffv
       use b2mod_constants
       use b2mod_user_namelist_diffv
@@ -143,7 +143,7 @@ c*** Local variables of general use
       save
 c======================================================================
 
-      if(first_time_step) return
+!      if(first_time_step) return
 
       if(ank_tracing.eq.0) return
 
@@ -181,11 +181,8 @@ c
      .  state%dv%ne, zeff, state_ext)
       do ic=1,2
        if (ic.eq.2.and.geometryType.ne.GEOMETRY_CDN) cycle
-       if (ic.eq.1) then
-         iFs = mpg%iFssep
-       else
-         iFs = mpg%iFssep2
-       end if
+       iFs = mpg%iFssep(1,ic)
+       if (iFs.eq.0) cycle
        do i=1,mpg%fsFcP(iFs,2) !{
         iFc = mpg%fsFc(mpg%fsFcP(iFs,1)+i-1)
         if (mpg%cvReg(mpg%fcCv(iFc,1)).gt.mpg%cvReg(mpg%fcCv(iFc,2)))

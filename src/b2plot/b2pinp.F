@@ -14,7 +14,7 @@ c----------------------------------------------------------------------
       integer lun
       parameter (lun=96)
       logical open_file, file_ok
-      character*24 ufile
+      character*256 ufile
       external b2prdn, open_file
 c----------------------------------------------------------------------
 c*** Set up the input routine

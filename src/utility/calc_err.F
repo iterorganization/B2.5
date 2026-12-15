@@ -9,7 +9,7 @@
        type (B2Derivatives), intent (inout) :: dv
 
        integer is, iCv
-       character*27 filename
+       character*256 filename
        logical l_exist
 
        if(switch%set_na_numerical.ne.0) then
@@ -98,7 +98,7 @@
      &    L2norm                                                        !srv 09.07.18
        logical l_exist
        character chns*3, chnCv*6, chitim*4
-       character*27 filename
+       character*256 filename
        logical b2news_solving(4)
 
 #ifndef LEGACYCOMP

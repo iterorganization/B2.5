@@ -3815,7 +3815,6 @@ CONTAINS
     CALL CREATEB2DIAGNOSTIC_DV_DV(ncv, ns, mpg%nnreg, state%diag, &
 &                           stated0%diag, stated%diag, statedd%diag, &
 &                           nbdirs, nbdirs0)
-!WG_TODO      call init_state(mpg, geo, state)
 !
 !   initialize 2d batch averages
     IF (ibatch_av_all .GT. 0) CALL BATCH_AV_ALL_INIT(ncv, ns)
@@ -5686,7 +5685,6 @@ CONTAINS
 !     .  state%pl%zt = state%pl%ti*1e5_R8
     CALL CREATEB2DIAGNOSTIC_DV(ncv, ns, mpg%nnreg, state%diag, stated%&
 &                        diag, nbdirs)
-!WG_TODO      call init_state(mpg, geo, state)
 !
 !   initialize 2d batch averages
     IF (ibatch_av_all .GT. 0) CALL BATCH_AV_ALL_INIT(ncv, ns)
@@ -7514,7 +7512,6 @@ CONTAINS
 !     .  state%pl%zt = state%pl%ti*1e5_R8
     CALL CREATEB2DIAGNOSTIC_DV0(ncv, ns, mpg%nnreg, state%diag, stated0%&
 &                         diag, nbdirs)
-!WG_TODO      call init_state(mpg, geo, state)
 !
 !   initialize 2d batch averages
     IF (ibatch_av_all .GT. 0) CALL BATCH_AV_ALL_INIT(ncv, ns)
@@ -9108,7 +9105,6 @@ CONTAINS
 !     &   .not.smax(nCv,state%pl%zt,1).gt.0.0_R8)
 !     .  state%pl%zt = state%pl%ti*1e5_R8
     CALL CREATEB2DIAGNOSTIC(ncv, ns, mpg%nnreg, state%diag)
-!WG_TODO      call init_state(mpg, geo, state)
 !
 !   initialize 2d batch averages
     IF (ibatch_av_all .GT. 0) CALL BATCH_AV_ALL_INIT(ncv, ns)
@@ -9562,7 +9558,6 @@ CONTAINS
 &                                                                  , mpg&
 &                                                                  , geo&
 &                                                                 )
-!WG_TODO      call calc_mapping_rc (nx, ny, ns, mpg)
     nlimi = 0
     IF ((ids_save .NE. 0 .OR. ids_av .GT. 0) .OR. delta_ids_time .GT. &
 &       0.0_R8) CALL ALLOC_B2MOD_B2PLOT(ncv, nfc, nvx, ns, state_ext%ns&

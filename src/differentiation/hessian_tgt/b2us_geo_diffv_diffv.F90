@@ -2537,7 +2537,7 @@ CONTAINS
     INTEGER, SAVE :: temp_ignore_geo=0
     REAL(kind=r8) :: hzconst, r0, z0, t0, dux, duy, du, sbf, psi1, psi2&
 &   , dpsi(mpg%ncv), dpsi_max_down, dpsi_max_up
-    LOGICAL :: active, match_found
+    LOGICAL :: active, match_found, ref_set
     INTRINSIC MAXVAL, ABS, SQRT
     EXTERNAL B2XBZB_NODIFF_NODIFF, INTFACE, INTVERTEX_NODIFF_NODIFF, &
 &       IPGETI, XERRAB, XERTST
@@ -2627,10 +2627,20 @@ CONTAINS
     END DO
 !
 !   ..precompute psi for flux tube
+!   ..cells lying along an open boundary (e.g. wall-truncated cells of
+!   ..a conformal grid) need not lie between two flux surfaces: they
+!   ..are neither used as reference nor checked
     DO ift=1,mpg%nft
       gm%ftfpsi(ift) = gm%cvfpsi(mpg%ftcv(mpg%ftcvp(ift, 1)))
+      ref_set = .false.
       DO i=1,mpg%ftcvp(ift, 2)
         icv = mpg%ftcv(mpg%ftcvp(ift, 1)+i-1)
+        IF (mpg%cvalongboundary(icv) .AND. .NOT.mpg%cvonclosedsurface(&
+&           icv)) CYCLE
+        IF (.NOT.ref_set) THEN
+          gm%ftfpsi(ift) = gm%cvfpsi(icv)
+          ref_set = .true.
+        END IF
         IF (gm%cvfpsi(icv) .NE. gm%ftfpsi(ift)) THEN
           WRITE(*, '(a,i6,a,i4)') 'Warning: cvFpsi value in cell ', icv&
 &         , ' not equal to value in its flux tube ', ift
@@ -3319,8 +3329,8 @@ CONTAINS
                       match_found = .true.
                       mpg%ifdiv(i) = j - mpg%divfcp(i, 1) + 1
                       mpg%ivdiv(i) = ivx1
-                    ELSE IF (mpg%vxfs(ivx1) .EQ. mpg%ifssep .OR. (mpg%&
-&                       vxfs(ivx1) .EQ. mpg%ifssep2 .AND. mpg%ifssep2 &
+                    ELSE IF (mpg%vxfs(ivx1) .EQ. mpg%ifssep(1,1) .OR. (mpg%&
+&                       vxfs(ivx1) .EQ. mpg%ifssep(1,2) .AND. mpg%ifssep(1,2) &
 &                       .GT. 0)) THEN
 ! Two strike points on the same target
 ! We label the active one only
@@ -3336,8 +3346,8 @@ CONTAINS
                       match_found = .true.
                       mpg%ifdiv(i) = j - mpg%divfcp(i, 1) + 1
                       mpg%ivdiv(i) = ivx2
-                    ELSE IF (mpg%vxfs(ivx2) .EQ. mpg%ifssep .OR. (mpg%&
-&                       vxfs(ivx2) .EQ. mpg%ifssep2 .AND. mpg%ifssep2 &
+                    ELSE IF (mpg%vxfs(ivx2) .EQ. mpg%ifssep(1,1) .OR. (mpg%&
+&                       vxfs(ivx2) .EQ. mpg%ifssep(1,2) .AND. mpg%ifssep(1,2) &
 &                       .GT. 0)) THEN
 ! Two strike points on the same target
 ! We label the active one only
@@ -3552,7 +3562,7 @@ CONTAINS
       icv2 = mpg%fccv(ifc, 2)
       IF ((((mpg%cvonclosedsurface(icv1) .OR. icv1 .GT. mpg%nci) .AND. (&
 &         mpg%cvonclosedsurface(icv2) .OR. icv2 .GT. mpg%nci)) .OR. ifs &
-&         .EQ. mpg%ifssep) .OR. (ifs .EQ. mpg%ifssep2 .AND. mpg%ifssep2 &
+&         .EQ. mpg%ifssep(1,1)) .OR. (ifs .EQ. mpg%ifssep(1,2) .AND. mpg%ifssep(1,2) &
 &         .GT. 0)) THEN
         DO j=mpg%fsvxp(ifs, 1),mpg%fsvxp(ifs, 1)+mpg%fsvxp(ifs, 2)-1
           ivx = mpg%fsvx(j)

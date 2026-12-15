@@ -391,7 +391,6 @@
       call createB2RatesWork( nCv, ns, st % rtw )
       call createB2PlasmaSnapshot( nCv, nFc, ns, st % psnl )
       call createB2PlasmaSnapshot( nCv, nFc, ns, st % psnc )
-!WG_TODO      call createB2Diagnostic( nCv, ns, nnreg, st % diag )
       call createB2Update( nCv, ns, st % update )
 
       return

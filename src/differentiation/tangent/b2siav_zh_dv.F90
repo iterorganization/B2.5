@@ -32,7 +32,7 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
 & rz2, rz2d, lnlam, lnlamd, hci_a, hci_ad, hci_al_ast, hci_al_astd, &
 & cvsbhz_cl, cvsbhz_cld, cvsbhz_drho, cvsbhz_drhod, vsbf_drho, &
 & vsbf_drhod, vsaf_hadp_albe, vsaf_hbdp_al, vsaf_uadp_albe, &
-& vsaf_uadp_albed, vsaf_ubdp_al, vsaf_ubdp_ald, smbvh, smbvhd, smbvv, &
+& vsaf_uadp_albed, vsaf_ubdp_al, vsaf_ubdp_ald, fac_vis, smbvh, smbvhd, smbvv, &
 & smbvvd, smbvi, smbvid, rho_rel, rho_reld, avm_u, avm_ud, wrk0, wrk0d, &
 & wrk1, wrk1d, wrk2, nbdirs)
   USE B2MOD_TYPES
@@ -59,9 +59,10 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
 !  Hint: nbdirsmax should be the maximum number of differentiation directions
   USE B2MOD_DIFFSIZES
   IMPLICIT NONE
-  LOGICAL :: skipfc
 !   ..input arguments (unchanged on exit)
   INTEGER :: ncv, nfc, nvx, ns, isb
+  REAL(kind=r8), INTENT(IN) :: fac_vis(nfc)
+  REAL(kind=r8) :: fac_visc(ncv)
   TYPE(GEOMETRY), INTENT(IN) :: geo
   TYPE(GEOMETRY_DIFFV), INTENT(IN) :: geod
   TYPE(MAPPING), INTENT(IN) :: mpg
@@ -133,11 +134,25 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
 !   ..procedures
   INTRINSIC SQRT
   INTRINSIC MINVAL
+  INTRINSIC MAX
+  INTRINSIC MIN
   INTRINSIC DATAN
   INTRINSIC LOG
   EXTERNAL XERRAB
   INTRINSIC MAXVAL
   INTRINSIC NINT
+  INTEGER :: max1
+  INTEGER :: max2
+  INTEGER :: max3
+  INTEGER :: max4
+  INTEGER :: max5
+  INTEGER :: max6
+  INTEGER :: min1
+  INTEGER :: min2
+  INTEGER :: min3
+  INTEGER :: min4
+  INTEGER :: min5
+  INTEGER :: min6
   REAL(kind=r8) :: result1
   REAL(kind=r8), DIMENSION(ncv) :: arg1
   REAL(kind=r8), DIMENSION(nbdirsmax, ncv) :: arg1d
@@ -194,7 +209,9 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
 !lk 23.05.06 05.07.07
 !srv 26.10.08
 !
-    IF (switch%addvis .NE. 0.0_R8) THEN
+    IF (switch%addvis .NE. 0.0_R8 .AND. MAXVAL(fac_vis) .NE. 0.0_R8) THEN
+      ! cell-centred viscous drift factor (fac_vis is held on faces)
+      CALL INTCELL_NODIFF(nfc, ncv, mpg, mpg%intcellp, fac_vis, fac_visc)
 !srv 19.01.05 28.03.06 {
 ! init
 !
@@ -242,24 +259,37 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
         END DO
 !
         DO ifc=1,nfc
-          skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-          IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
-&             cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
-            DO nd=1,nbdirs
-              qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, 1))
-            END DO
-            qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+          IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+            max1 = mpg%fccv(ifc, 2)
+          ELSE
+            max1 = mpg%fccv(ifc, 1)
           END IF
-          IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
-&             cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
-            DO nd=1,nbdirs
-              qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, 2))
-            END DO
-            qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+          IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+            min1 = mpg%fccv(ifc, 2)
+          ELSE
+            min1 = mpg%fccv(ifc, 1)
           END IF
+          IF (.NOT.(max1 .GT. mpg%nci .AND. mpg%cvonclosedsurface(min1))&
+&         ) THEN
+            IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
+&               cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
+              DO nd=1,nbdirs
+                qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, 1)&
+&                 )
+              END DO
+              qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+            END IF
+            IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
+&               cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
+              DO nd=1,nbdirs
+                qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, 2)&
+&                 )
+              END DO
+              qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+            END IF
 !smoothing: interpolate to faces and back to cell centers
 
+          END IF
         END DO
 !
         wght = 1.0_R8
@@ -273,23 +303,34 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
           CALL INTCELL_DV(nfc, ncv, mpg, mpg%intcellp, wrkf, wrkfd, qip0&
 &                   , qip0d, nbdirs)
           DO ifc=1,nfc
-            skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-            IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
-              DO nd=1,nbdirs
-                qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, 1)&
-&                 )
-              END DO
-              qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+            IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+              max2 = mpg%fccv(ifc, 2)
+            ELSE
+              max2 = mpg%fccv(ifc, 1)
             END IF
-            IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
-              DO nd=1,nbdirs
-                qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, 2)&
-&                 )
-              END DO
-              qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+            IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+              min2 = mpg%fccv(ifc, 2)
+            ELSE
+              min2 = mpg%fccv(ifc, 1)
+            END IF
+            IF (.NOT.(max2 .GT. mpg%nci .AND. mpg%cvonclosedsurface(min2&
+&               ))) THEN
+              IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.&
+&                 mpg%cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
+                DO nd=1,nbdirs
+                  qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, &
+&                   1))
+                END DO
+                qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+              END IF
+              IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg&
+&                 %cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
+                DO nd=1,nbdirs
+                  qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, &
+&                   2))
+                END DO
+                qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+              END IF
             END IF
           END DO
         END DO
@@ -329,21 +370,34 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
         END DO
 !
         DO ifc=1,nfc
-          skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-          IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
-&             cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
-            DO nd=1,nbdirs
-              qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, 1))
-            END DO
-            qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+          IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+            max3 = mpg%fccv(ifc, 2)
+          ELSE
+            max3 = mpg%fccv(ifc, 1)
           END IF
-          IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
-&             cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
-            DO nd=1,nbdirs
-              qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, 2))
-            END DO
-            qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+          IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+            min3 = mpg%fccv(ifc, 2)
+          ELSE
+            min3 = mpg%fccv(ifc, 1)
+          END IF
+          IF (.NOT.(max3 .GT. mpg%nci .AND. mpg%cvonclosedsurface(min3))&
+&         ) THEN
+            IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
+&               cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
+              DO nd=1,nbdirs
+                qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, 1)&
+&                 )
+              END DO
+              qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+            END IF
+            IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
+&               cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
+              DO nd=1,nbdirs
+                qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, 2)&
+&                 )
+              END DO
+              qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+            END IF
           END IF
         END DO
       END IF
@@ -414,26 +468,37 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
           END DO
 !
           DO ifc=1,nfc
-            skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-            IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
-              DO nd=1,nbdirs
-                qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, 1)&
-&                 )
-              END DO
-              qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+            IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+              max4 = mpg%fccv(ifc, 2)
+            ELSE
+              max4 = mpg%fccv(ifc, 1)
             END IF
-            IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
-              DO nd=1,nbdirs
-                qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, 2)&
-&                 )
-              END DO
-              qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+            IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+              min4 = mpg%fccv(ifc, 2)
+            ELSE
+              min4 = mpg%fccv(ifc, 1)
             END IF
+            IF (.NOT.(max4 .GT. mpg%nci .AND. mpg%cvonclosedsurface(min4&
+&               ))) THEN
+              IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.&
+&                 mpg%cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
+                DO nd=1,nbdirs
+                  qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, &
+&                   1))
+                END DO
+                qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+              END IF
+              IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg&
+&                 %cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
+                DO nd=1,nbdirs
+                  qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, &
+&                   2))
+                END DO
+                qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+              END IF
 !smoothing: interpolate to faces and back to cell centers
 
+            END IF
           END DO
 !
           wght = 1.0_R8
@@ -446,23 +511,34 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
             CALL INTCELL_DV(nfc, ncv, mpg, mpg%intcellp, wrkf, wrkfd, &
 &                     qip0, qip0d, nbdirs)
             DO ifc=1,nfc
-              skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-              IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.&
-&                 mpg%cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
-                DO nd=1,nbdirs
-                  qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, &
-&                   1))
-                END DO
-                qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+              IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+                max5 = mpg%fccv(ifc, 2)
+              ELSE
+                max5 = mpg%fccv(ifc, 1)
               END IF
-              IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg&
-&                 %cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
-                DO nd=1,nbdirs
-                  qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, &
-&                   2))
-                END DO
-                qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+              IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+                min5 = mpg%fccv(ifc, 2)
+              ELSE
+                min5 = mpg%fccv(ifc, 1)
+              END IF
+              IF (.NOT.(max5 .GT. mpg%nci .AND. mpg%cvonclosedsurface(&
+&                 min5))) THEN
+                IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.&
+&                   mpg%cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
+                  DO nd=1,nbdirs
+                    qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc&
+&                     , 1))
+                  END DO
+                  qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+                END IF
+                IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. &
+&                   mpg%cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
+                  DO nd=1,nbdirs
+                    qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc&
+&                     , 2))
+                  END DO
+                  qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+                END IF
               END IF
             END DO
           END DO
@@ -503,23 +579,34 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
           END DO
 !
           DO ifc=1,nfc
-            skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-            IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
-              DO nd=1,nbdirs
-                qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, 1)&
-&                 )
-              END DO
-              qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+            IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+              max6 = mpg%fccv(ifc, 2)
+            ELSE
+              max6 = mpg%fccv(ifc, 1)
             END IF
-            IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
-              DO nd=1,nbdirs
-                qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, 2)&
-&                 )
-              END DO
-              qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+            IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+              min6 = mpg%fccv(ifc, 2)
+            ELSE
+              min6 = mpg%fccv(ifc, 1)
+            END IF
+            IF (.NOT.(max6 .GT. mpg%nci .AND. mpg%cvonclosedsurface(min6&
+&               ))) THEN
+              IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.&
+&                 mpg%cvonclosedsurface(mpg%fccv(ifc, 2)))) THEN
+                DO nd=1,nbdirs
+                  qip0d(nd, mpg%fccv(ifc, 2)) = qip0d(nd, mpg%fccv(ifc, &
+&                   1))
+                END DO
+                qip0(mpg%fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+              END IF
+              IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg&
+&                 %cvonclosedsurface(mpg%fccv(ifc, 2))) THEN
+                DO nd=1,nbdirs
+                  qip0d(nd, mpg%fccv(ifc, 1)) = qip0d(nd, mpg%fccv(ifc, &
+&                   2))
+                END DO
+                qip0(mpg%fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+              END IF
             END IF
           END DO
         END IF
@@ -619,7 +706,7 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
       arg10 = geo%cvbb(:, 3)
       result11 = SQRT(arg10)
       smbvhd = 0.D0
-      temp7 = switch%addvis*ft_h*geo%cvbb(:, 0)
+      temp7 = switch%addvis*fac_visc*ft_h*geo%cvbb(:, 0)
       DO nd=1,nbdirs
         smbvhd(nd, :, 0) = temp7*geo%cvvol*geo%cvhz*result11*wrk1d(nd, :&
 &         )
@@ -681,7 +768,7 @@ SUBROUTINE B2SIAV_ZH_DV(ncv, nfc, nvx, ns, isb, switch, geo, geod, mpg, &
 !
         arg10 = geo%cvbb(:, 3)
         result11 = SQRT(arg10)
-        temp7 = switch%addvis*ft_h*geo%cvbb(:, 0)
+        temp7 = switch%addvis*fac_visc*ft_h*geo%cvbb(:, 0)
         DO nd=1,nbdirs
           smbvhd(nd, :, 0) = smbvhd(nd, :, 0) + temp7*geo%cvvol*geo%cvhz&
 &           *result11*wrk1d(nd, :)
@@ -1026,7 +1113,7 @@ END SUBROUTINE B2SIAV_ZH_DV
 SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 & , rzb, te, ti, na, ua, ne2, rz2, lnlam, hci_a, hci_al_ast, cvsbhz_cl, &
 & cvsbhz_drho, vsbf_drho, vsaf_hadp_albe, vsaf_hbdp_al, vsaf_uadp_albe, &
-& vsaf_ubdp_al, smbvh, smbvv, smbvi, rho_rel, avm_u, wrk0, wrk1, wrk2)
+& vsaf_ubdp_al, fac_vis, smbvh, smbvv, smbvi, rho_rel, avm_u, wrk0, wrk1, wrk2)
   USE B2MOD_TYPES
   USE B2MOD_CONSTANTS
   USE B2MOD_B2CMPA
@@ -1049,9 +1136,10 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 !  Hint: nFc should be the size of dimension 1 of array fcbb
   USE B2MOD_DIFFSIZES
   IMPLICIT NONE
-  LOGICAL :: skipfc
 !   ..input arguments (unchanged on exit)
   INTEGER :: ncv, nfc, nvx, ns, isb
+  REAL(kind=r8), INTENT(IN) :: fac_vis(nfc)
+  REAL(kind=r8) :: fac_visc(ncv)
   TYPE(GEOMETRY), INTENT(IN) :: geo
   TYPE(MAPPING), INTENT(IN) :: mpg
   TYPE(SWITCHES), INTENT(IN) :: switch
@@ -1102,11 +1190,25 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 !   ..procedures
   INTRINSIC SQRT
   INTRINSIC MINVAL
+  INTRINSIC MAX
+  INTRINSIC MIN
   INTRINSIC DATAN
   INTRINSIC LOG
   EXTERNAL XERRAB
   INTRINSIC MAXVAL
   INTRINSIC NINT
+  INTEGER :: max1
+  INTEGER :: max2
+  INTEGER :: max3
+  INTEGER :: max4
+  INTEGER :: max5
+  INTEGER :: max6
+  INTEGER :: min1
+  INTEGER :: min2
+  INTEGER :: min3
+  INTEGER :: min4
+  INTEGER :: min5
+  INTEGER :: min6
   REAL(kind=r8) :: result1
   REAL(kind=r8), DIMENSION(ncv) :: arg1
   REAL(kind=r8), DIMENSION(ncv) :: result10
@@ -1149,7 +1251,9 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 !lk 23.05.06 05.07.07
 !srv 26.10.08
 !
-    IF (switch%addvis .NE. 0.0_R8) THEN
+    IF (switch%addvis .NE. 0.0_R8 .AND. MAXVAL(fac_vis) .NE. 0.0_R8) THEN
+      ! cell-centred viscous drift factor (fac_vis is held on faces)
+      CALL INTCELL_NODIFF(nfc, ncv, mpg, mpg%intcellp, fac_vis, fac_visc)
 !srv 19.01.05 28.03.06 {
 ! init
 !
@@ -1186,16 +1290,27 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
         END DO
 !
         DO ifc=1,nfc
-          skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-          IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
-&             cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%fccv(ifc, 2&
-&           )) = qip0(mpg%fccv(ifc, 1))
-          IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
-&             cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(ifc, 1)&
-&           ) = qip0(mpg%fccv(ifc, 2))
+          IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+            max1 = mpg%fccv(ifc, 2)
+          ELSE
+            max1 = mpg%fccv(ifc, 1)
+          END IF
+          IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+            min1 = mpg%fccv(ifc, 2)
+          ELSE
+            min1 = mpg%fccv(ifc, 1)
+          END IF
+          IF (.NOT.(max1 .GT. mpg%nci .AND. mpg%cvonclosedsurface(min1))&
+&         ) THEN
+            IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
+&               cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%fccv(ifc&
+&             , 2)) = qip0(mpg%fccv(ifc, 1))
+            IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
+&               cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(ifc, &
+&             1)) = qip0(mpg%fccv(ifc, 2))
 !smoothing: interpolate to faces and back to cell centers
 
+          END IF
         END DO
 !
         wght = 1.0_R8
@@ -1205,14 +1320,25 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 !wdk todo: rationalize this when separatrix-structure is introduced?
           CALL INTCELL_NODIFF(nfc, ncv, mpg, mpg%intcellp, wrkf, qip0)
           DO ifc=1,nfc
-            skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-            IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%fccv(ifc&
-&             , 2)) = qip0(mpg%fccv(ifc, 1))
-            IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(ifc, &
-&             1)) = qip0(mpg%fccv(ifc, 2))
+            IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+              max2 = mpg%fccv(ifc, 2)
+            ELSE
+              max2 = mpg%fccv(ifc, 1)
+            END IF
+            IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+              min2 = mpg%fccv(ifc, 2)
+            ELSE
+              min2 = mpg%fccv(ifc, 1)
+            END IF
+            IF (.NOT.(max2 .GT. mpg%nci .AND. mpg%cvonclosedsurface(min2&
+&               ))) THEN
+              IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.&
+&                 mpg%cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%&
+&               fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+              IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg&
+&                 %cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(&
+&               ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+            END IF
           END DO
         END DO
       END IF
@@ -1239,14 +1365,25 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
         END DO
 !
         DO ifc=1,nfc
-          skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-          IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
-&             cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%fccv(ifc, 2&
-&           )) = qip0(mpg%fccv(ifc, 1))
-          IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
-&             cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(ifc, 1)&
-&           ) = qip0(mpg%fccv(ifc, 2))
+          IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+            max3 = mpg%fccv(ifc, 2)
+          ELSE
+            max3 = mpg%fccv(ifc, 1)
+          END IF
+          IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+            min3 = mpg%fccv(ifc, 2)
+          ELSE
+            min3 = mpg%fccv(ifc, 1)
+          END IF
+          IF (.NOT.(max3 .GT. mpg%nci .AND. mpg%cvonclosedsurface(min3))&
+&         ) THEN
+            IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
+&               cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%fccv(ifc&
+&             , 2)) = qip0(mpg%fccv(ifc, 1))
+            IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
+&               cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(ifc, &
+&             1)) = qip0(mpg%fccv(ifc, 2))
+          END IF
         END DO
       END IF
 !
@@ -1289,16 +1426,27 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
           END DO
 !
           DO ifc=1,nfc
-            skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-            IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%fccv(ifc&
-&             , 2)) = qip0(mpg%fccv(ifc, 1))
-            IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(ifc, &
-&             1)) = qip0(mpg%fccv(ifc, 2))
+            IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+              max4 = mpg%fccv(ifc, 2)
+            ELSE
+              max4 = mpg%fccv(ifc, 1)
+            END IF
+            IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+              min4 = mpg%fccv(ifc, 2)
+            ELSE
+              min4 = mpg%fccv(ifc, 1)
+            END IF
+            IF (.NOT.(max4 .GT. mpg%nci .AND. mpg%cvonclosedsurface(min4&
+&               ))) THEN
+              IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.&
+&                 mpg%cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%&
+&               fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+              IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg&
+&                 %cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(&
+&               ifc, 1)) = qip0(mpg%fccv(ifc, 2))
 !smoothing: interpolate to faces and back to cell centers
 
+            END IF
           END DO
 !
           wght = 1.0_R8
@@ -1308,14 +1456,25 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 !wdk todo: rationalize this when separatrix-structure is introduced?
             CALL INTCELL_NODIFF(nfc, ncv, mpg, mpg%intcellp, wrkf, qip0)
             DO ifc=1,nfc
-              skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-              IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.&
-&                 mpg%cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%&
-&               fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
-              IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg&
-&                 %cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(&
-&               ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+              IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+                max5 = mpg%fccv(ifc, 2)
+              ELSE
+                max5 = mpg%fccv(ifc, 1)
+              END IF
+              IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+                min5 = mpg%fccv(ifc, 2)
+              ELSE
+                min5 = mpg%fccv(ifc, 1)
+              END IF
+              IF (.NOT.(max5 .GT. mpg%nci .AND. mpg%cvonclosedsurface(&
+&                 min5))) THEN
+                IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.&
+&                   mpg%cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%&
+&                 fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+                IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. &
+&                   mpg%cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%&
+&                 fccv(ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+              END IF
             END DO
           END DO
         END IF
@@ -1342,14 +1501,25 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
           END DO
 !
           DO ifc=1,nfc
-            skipfc = MAX(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)) .GT. mpg%nci .AND. &
-&     mpg%cvonclosedsurface(MIN(mpg%fccv(ifc, 1), mpg%fccv(ifc, 2)))
-            IF (.NOT.skipfc .AND. mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%fccv(ifc&
-&             , 2)) = qip0(mpg%fccv(ifc, 1))
-            IF (.NOT.skipfc .AND. .NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg%&
-&               cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(ifc, &
-&             1)) = qip0(mpg%fccv(ifc, 2))
+            IF (mpg%fccv(ifc, 1) .LT. mpg%fccv(ifc, 2)) THEN
+              max6 = mpg%fccv(ifc, 2)
+            ELSE
+              max6 = mpg%fccv(ifc, 1)
+            END IF
+            IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+              min6 = mpg%fccv(ifc, 2)
+            ELSE
+              min6 = mpg%fccv(ifc, 1)
+            END IF
+            IF (.NOT.(max6 .GT. mpg%nci .AND. mpg%cvonclosedsurface(min6&
+&               ))) THEN
+              IF (mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. (.NOT.&
+&                 mpg%cvonclosedsurface(mpg%fccv(ifc, 2)))) qip0(mpg%&
+&               fccv(ifc, 2)) = qip0(mpg%fccv(ifc, 1))
+              IF (.NOT.mpg%cvonclosedsurface(mpg%fccv(ifc, 1)) .AND. mpg&
+&                 %cvonclosedsurface(mpg%fccv(ifc, 2))) qip0(mpg%fccv(&
+&               ifc, 1)) = qip0(mpg%fccv(ifc, 2))
+            END IF
           END DO
         END IF
 !
@@ -1404,7 +1574,7 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 !
       arg10 = geo%cvbb(:, 3)
       result11 = SQRT(arg10)
-      smbvh(:, 0) = switch%addvis*ft_h*geo%cvvol*geo%cvbb(:, 0)*result11&
+      smbvh(:, 0) = switch%addvis*fac_visc*ft_h*geo%cvvol*geo%cvbb(:, 0)*result11&
 &       *geo%cvhz*wrk1
 !
 !       ..zero out in guard cells
@@ -1441,7 +1611,7 @@ SUBROUTINE B2SIAV_ZH_NODIFF(ncv, nfc, nvx, ns, isb, switch, geo, mpg, mb&
 !
         arg10 = geo%cvbb(:, 3)
         result11 = SQRT(arg10)
-        smbvh(:, 0) = smbvh(:, 0) + switch%addvis*ft_h*geo%cvvol*geo%&
+        smbvh(:, 0) = smbvh(:, 0) + switch%addvis*fac_visc*ft_h*geo%cvvol*geo%&
 &         cvbb(:, 0)*result11*geo%cvhz*wrk1
 !
 !         ..zero out in guard cells

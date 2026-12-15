@@ -18,7 +18,7 @@
      &             nVmxFc, nFs, nFt, nBc, mxnBc, nRc, mxnRc, nCmxNv,
      &             nCf, mxnCf, mxStencil, nFsVxmx, nXpt, nStr, nTgc,
      &             nFci
-        integer :: nnreg(0:1), periodic_bc, iFssep, iFssep2,
+        integer :: nnreg(0:1), periodic_bc, iFssep(2,2),
      &             iactive, iinactive
 
         integer, allocatable :: cvFcP(:,:)             ! (nCv,2) pointing for every cell to the first index number in the cvFc list and its number of faces
@@ -286,7 +286,6 @@
       m%cvLbl = 0
 
       m%iFssep = 0
-      m%iFssep2 = 0
 
 !      m%cvOMP = 0
 !      m%cvIMP = 0

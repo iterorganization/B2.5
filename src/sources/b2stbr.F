@@ -23,6 +23,11 @@
      &          b2stbr_first_flight_sna0to1,
      &          b2stbr_first_flight_she0to3,b2stbr_first_flight_shi0to3,
 #endif
+#ifdef B25_EIRENE
+     &          eirene_mc_papl_sna0to1, eirene_mc_pmpl_sna0to1,
+     &          eirene_mc_pipl_sna0to1, eirene_mc_pppl_sna0to1,
+     &          eirene_mc_core_sna0to1,
+#endif
      &          balance_netcdf
 #endif
       use b2mod_subsys
@@ -144,9 +149,6 @@
       integer ip
 #endif
       integer sput_src,
-#ifdef WG_TODO
-     1  coreregn2,
-#endif
      2  sput_chem_model, reflection_on, sputter_energy_on
       real (kind=R8) ::
 #ifdef WG_TODO
@@ -181,14 +183,8 @@
       intrinsic mod
 *   ..initialisation
       save sput_src,
-#ifdef WG_TODO
-     1     coreregn2,
-#endif
      5     sput_chem_model, reflection_on, sputter_energy_on
       data sput_src/1/,
-#ifdef WG_TODO
-     1     coreregn2/4/,
-#endif
      7     sput_chem_model/0/,
      8     reflection_on/1/, sputter_energy_on/1/
 
@@ -257,17 +253,6 @@
         call ipgeti ('b2stbr_sputter_energy_on', sputter_energy_on)
         if(switch%use_eirene.eq.0) switch%neutral_rescale=1.0_R8
         if(switch%use_eirene.eq.0) switch%neutral_sources_rescale=1.0_R8
-#ifdef WG_TODO
-        call xertst (cbirso.le.switch%b2stbr_coreregno.and.
-     1   switch%b2stbr_coreregno.le.cbirso+cbnrso-1,
-     2   'faulty internal parameter coreregno')
-        if (nncut.ge.2) then
-          call ipgeti ('b2stbc_coreregn2', coreregn2)
-          call xertst (cbirso.le.coreregn2.and.
-     1     coreregn2.le.cbirso+cbnrso-1,
-     2     'faulty internal parameter coreregn2')
-        endif
-#endif
         call ipgeti ('b2stbr_no_b2stbr_phys_call', no_b2stbr_phys_call)
       else
         if(neutrals_time_mod.gt.0.0_R8) then
@@ -665,6 +650,21 @@ c   --> better solution wanted here..
      &                (.not.mpg%cvOnClosedSurface(iCv))) then
                 sna0_eir(iCv,0,is) = sna0_eir(iCv,0,is)*t(k)
                 sna0_eir(iCv,1,is) = sna0_eir(iCv,1,is)*t(k)
+#ifndef FIXED_POINT
+*   ..the parts of the EIRENE source in balance.nc: rescaled as well
+                if (allocated(eirene_mc_papl_sna0to1)) then
+                  eirene_mc_papl_sna0to1(iCv,:,is,:) =
+     &             eirene_mc_papl_sna0to1(iCv,:,is,:)*t(k)
+                  eirene_mc_pmpl_sna0to1(iCv,:,is,:) =
+     &             eirene_mc_pmpl_sna0to1(iCv,:,is,:)*t(k)
+                  eirene_mc_pipl_sna0to1(iCv,:,is,:) =
+     &             eirene_mc_pipl_sna0to1(iCv,:,is,:)*t(k)
+                  eirene_mc_pppl_sna0to1(iCv,:,is,:) =
+     &             eirene_mc_pppl_sna0to1(iCv,:,is,:)*t(k)
+                  eirene_mc_core_sna0to1(iCv,:,is) =
+     &             eirene_mc_core_sna0to1(iCv,:,is)*t(k)
+                endif
+#endif
               end if
               sna_eir(k) = sna_eir(k) +
      &           sna0_eir(iCv,0,is) +
@@ -1200,7 +1200,7 @@ cxpb  plate_thickness.eq.0 means we are not doing full inventories
       if(switch%use_eirene.ne.0.and.switch%ank_mods.ne.0) then
 #ifdef B25_EIRENE
 c        write(*,*) 'Calling neutr_scl'
-        call neutr_scl(ns, mpg, geo, st, switch)
+        call neutr_scl(ns, mpg, st, switch)
 c        write(*,*) 'Called neutr_scl'
 #else
         call xerrab ('b2stbr not compiled with the B25_EIRENE option')

@@ -44,7 +44,7 @@
      & , only : alloc_b2mod_zhfrtf, alloc_b2mod_zhfrtf_df,
      &          dealloc_b2mod_zhfrtf, dealloc_b2mod_zhfrtf_df
       use b2mod_frtf_nccorr
-     & , only : dealloc_b2mod_frtf_nccorr
+     & , only : alloc_b2mod_frtf_nccorr, dealloc_b2mod_frtf_nccorr
       use b2mod_boundary_namelist
       use b2mod_mwti
       use b2mod_file
@@ -996,6 +996,7 @@
         call alloc_b2mod_mrel(nspecies, zmaxmax, ns)
         call alloc_b2mod_zhco(nspecies, nCv)
         call alloc_b2mod_zhfrtf(nCv, ns)
+        call alloc_b2mod_frtf_nccorr(nCv, ns)
         if (switch%zh_dist_fun.eq.1) then
           call alloc_b2mod_zhfrtf_df(nCv, ns)
         endif
@@ -1799,7 +1800,6 @@ cwdk eventually to be moved into init_geometry (or: defined through b2fgmtry)
 !     &   .not.smax(nCv,state%pl%zt,1).gt.0.0_R8)
 !     .  state%pl%zt = state%pl%ti*1e5_R8
       call createB2Diagnostic( nCv, ns, mpg%nnreg, state%diag )
-!WG_TODO      call init_state(mpg, geo, state)
 
 *   initialize 2d batch averages
       if (ibatch_av_all > 0) call batch_av_all_init (nCv, ns)
@@ -2154,7 +2154,6 @@ cxpb for neutral fluxes used in b2stbc_phys
       if(switch%b2stbc_feedback.eq.1.or.lfeedback) then
         call init_feedback(nFc, ns, switch, mpg, geo)
       endif
-!WG_TODO      call calc_mapping_rc (nx, ny, ns, mpg)
       nlimi = 0
 #ifdef B25_EIRENE
       filename=fort_lc//'44'

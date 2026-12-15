@@ -276,6 +276,7 @@ CONTAINS
     TYPE(MAPPING), INTENT(IN) :: mpg
     TYPE(GEOMETRY), INTENT(IN) :: geo
     INTEGER :: nfc, ns
+    INTEGER, SAVE :: gridgeometry
     INTEGER :: ifb, ifbb, istrai, icount
     INTEGER :: ifbreg, is, ib, is0, is00, is_start, is_end, iatm
     LOGICAL :: consistent, valid, done
@@ -369,7 +370,10 @@ CONTAINS
     CALL XERTST(1.0_R8 .LE. volrec_overshoot .OR. 0.0_R8 .EQ. &
 &         volrec_overshoot, 'faulty internal parameter volrec_overshoot'&
 &        )
-    IF (mpg%nnreg(0) .LE. 2) THEN
+    gridgeometry = GEOMETRYID(mpg, geo, 1)
+    IF (((gridgeometry .EQ. geometry_linear .OR. gridgeometry .EQ. &
+&       geometry_limiter) .OR. gridgeometry .EQ. geometry_cylinder) .OR.&
+&       gridgeometry .EQ. geometry_annulus) THEN
       coreregno = 0
     ELSE
       coreregno = 1
@@ -1134,8 +1138,8 @@ CONTAINS
     TYPE(B2PLASMASNAPSHOT_DIFFV), INTENT(INOUT) :: psncd, psnld
     LOGICAL :: main_call
 !   ..local variables
-    INTEGER :: ifb, ifc, ifc1, ifc2, icv, ic1, ic2, icn, is, is_start, is_end&
-&   , iss, ibc, istra, i, j, k, l, ic, ifs, iatm, imol
+    INTEGER :: ifb, ifc, ifc1, ifc2, icv, icn, ic1, ic2, is, is_start, &
+&   is_end, iss, ibc, istra, i, j, k, l, ic, ifs, iatm, imol
     REAL(kind=r8) :: sna_pump, sna_puff, sna_core
     REAL(kind=r8), DIMENSION(nbdirsmax) :: sna_pumpd, sna_puffd, &
 &   sna_cored
@@ -1145,11 +1149,11 @@ CONTAINS
 &   t0d, zafd
     REAL(kind=r8), EXTERNAL :: INTFACE_S
     INTRINSIC MAXVAL
+    INTRINSIC MIN
     INTRINSIC NINT
     INTRINSIC SUM
     INTRINSIC MAX
     INTRINSIC ABS
-    INTRINSIC MIN
     EXTERNAL XERRAB
     INTRINSIC LOG
     INTRINSIC TANH
@@ -1437,9 +1441,13 @@ CONTAINS
                 ic1 = fbregp(ifb, 1)
                 ic2 = ic1 + fbregp(ifb, 2) - 1
                 DO icv=ic1,ic2
-                  IF (icv.GT.mpg%nci) THEN
-                    ifc = mpg%cvfc(mpg%cvfcp(icv,1))
-                    icn = MIN(mpg%fccv(ifc,1),mpg%fccv(ifc,2))
+                  IF (icv .GT. mpg%nci) THEN
+                    ifc = mpg%cvfc(mpg%cvfcp(icv, 1))
+                    IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+                      icn = mpg%fccv(ifc, 2)
+                    ELSE
+                      icn = mpg%fccv(ifc, 1)
+                    END IF
                   ELSE
                     icn = icv
                   END IF
@@ -1483,8 +1491,8 @@ CONTAINS
                 IF (is_start .EQ. -1) is_start = is
                 IF (.NOT.(is_neutral(is) .AND. switch%use_eirene .NE. 0)&
 &               ) THEN
-                  ifc1 = mpg%fsfcp(mpg%ifssep, 1)
-                  ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep, 2) - 1
+                  ifc1 = mpg%fsfcp(mpg%ifssep(1,1), 1)
+                  ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep(1,1), 2) - 1
 ! csc Here the idea is to follow the separatrix along its flux surface, then use the two CVs
 !     belonging to each face of the flux surface
                   DO ifc=ifc1,ifc2
@@ -1509,9 +1517,9 @@ CONTAINS
                       END IF
                     END IF
                   END DO
-                  IF (mpg%ifssep2 .GT. 0) THEN
-                    ifc1 = mpg%fsfcp(mpg%ifssep2, 1)
-                    ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep2, 2) - 1
+                  IF (mpg%ifssep(1,2) .GT. 0) THEN
+                    ifc1 = mpg%fsfcp(mpg%ifssep(1,2), 1)
+                    ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep(1,2), 2) - 1
                     DO ifc=ifc1,ifc2
                       ic1 = mpg%fccv(mpg%fsfc(ifc), 1)
                       ic2 = mpg%fccv(mpg%fsfc(ifc), 2)
@@ -1980,13 +1988,14 @@ CONTAINS
 !     belonging to each face of the flux surface
                   DO 100 ic=1,2
                     IF (ic .EQ. 1) THEN
-                      ifs = mpg%ifssep
+                      ifs = mpg%ifssep(1,1)
                     ELSE IF (ic .EQ. 2 .AND. geometrytype .EQ. &
 &                       geometry_cdn) THEN
-                      ifs = mpg%ifssep2
+                      ifs = mpg%ifssep(1,2)
                     ELSE
                       GOTO 100
                     END IF
+                    IF (ifs .EQ. 0) GOTO 100
                     DO k=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(&
 &                       ifs, 2)-1
                       ifc = mpg%fsfc(k)
@@ -3380,17 +3389,17 @@ CONTAINS
 !
           END SELECT
 !
-          IF ((fb_actuator(ifb) .EQ. 1 .OR. fb_actuator(ifb) .EQ. 3) &
-&             .OR. fb_actuator(ifb) .EQ. 8) WRITE(*, '(a,1p,i3,g15.6)') &
-&                                           'feedback_actuator ', &
-&                                           b2espcr(fb_species(ifb)), &
-&                                           saved_fb_actuator(ifb)
+          IF (fb_actuator(ifb) .EQ. 1 .OR. (fb_actuator(ifb) .GE. 3 &
+&             .AND. fb_actuator(ifb) .LE. 8)) WRITE(*, '(a,1p,i3,g15.6)'&
+&                                            ) 'feedback_actuator ', &
+&                                             b2espcr(fb_species(ifb)), &
+&                                             saved_fb_actuator(ifb)
         END IF
 !
 !
-        feedback_namelist_used = ((feedback_namelist_used .OR. &
-&         fb_actuator(ifb) .EQ. 1) .OR. fb_actuator(ifb) .EQ. 3) .OR. &
-&         fb_actuator(ifb) .EQ. 8
+        feedback_namelist_used = (feedback_namelist_used .OR. &
+&         fb_actuator(ifb) .EQ. 1) .OR. (fb_actuator(ifb) .GE. 3 .AND. &
+&         fb_actuator(ifb) .LE. 8)
 !
         IF (fb_current_prev(ifb) .GT. 0.0_R8) THEN
           DO nd=1,nbdirs
@@ -3436,18 +3445,18 @@ CONTAINS
     TYPE(B2PLASMASNAPSHOT), INTENT(INOUT) :: psnc, psnl
     LOGICAL :: main_call
 !   ..local variables
-    INTEGER :: ifb, ifc, ifc1, ifc2, icv, ic1, ic2, icn, is, is_start, is_end&
-&   , iss, ibc, istra, i, j, k, l, ic, ifs, iatm, imol
+    INTEGER :: ifb, ifc, ifc1, ifc2, icv, icn, ic1, ic2, is, is_start, &
+&   is_end, iss, ibc, istra, i, j, k, l, ic, ifs, iatm, imol
     REAL(kind=r8) :: sna_pump, sna_puff, sna_core
     INTEGER, SAVE :: ncall=0
     REAL(kind=r8) :: sum_e, total_flux, vol_feedback, sum_s, t0, t1, zaf
     REAL(kind=r8), EXTERNAL :: INTFACE_S
     INTRINSIC MAXVAL
+    INTRINSIC MIN
     INTRINSIC NINT
     INTRINSIC SUM
     INTRINSIC MAX
     INTRINSIC ABS
-    INTRINSIC MIN
     EXTERNAL XERRAB
     INTRINSIC LOG
     INTRINSIC TANH
@@ -3671,9 +3680,13 @@ CONTAINS
                 ic1 = fbregp(ifb, 1)
                 ic2 = ic1 + fbregp(ifb, 2) - 1
                 DO icv=ic1,ic2
-                  IF (icv.GT.mpg%nci) THEN
-                    ifc = mpg%cvfc(mpg%cvfcp(icv,1))
-                    icn = MIN(mpg%fccv(ifc,1),mpg%fccv(ifc,2))
+                  IF (icv .GT. mpg%nci) THEN
+                    ifc = mpg%cvfc(mpg%cvfcp(icv, 1))
+                    IF (mpg%fccv(ifc, 1) .GT. mpg%fccv(ifc, 2)) THEN
+                      icn = mpg%fccv(ifc, 2)
+                    ELSE
+                      icn = mpg%fccv(ifc, 1)
+                    END IF
                   ELSE
                     icn = icv
                   END IF
@@ -3703,8 +3716,8 @@ CONTAINS
                 IF (is_start .EQ. -1) is_start = is
                 IF (.NOT.(is_neutral(is) .AND. switch%use_eirene .NE. 0)&
 &               ) THEN
-                  ifc1 = mpg%fsfcp(mpg%ifssep, 1)
-                  ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep, 2) - 1
+                  ifc1 = mpg%fsfcp(mpg%ifssep(1,1), 1)
+                  ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep(1,1), 2) - 1
 ! csc Here the idea is to follow the separatrix along its flux surface, then use the two CVs
 !     belonging to each face of the flux surface
                   DO ifc=ifc1,ifc2
@@ -3718,9 +3731,9 @@ CONTAINS
 &                         ic1)+dv%ne(ic2))*geo%fcs(mpg%fsfc(ifc))
                     END IF
                   END DO
-                  IF (mpg%ifssep2 .GT. 0) THEN
-                    ifc1 = mpg%fsfcp(mpg%ifssep2, 1)
-                    ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep2, 2) - 1
+                  IF (mpg%ifssep(1,2) .GT. 0) THEN
+                    ifc1 = mpg%fsfcp(mpg%ifssep(1,2), 1)
+                    ifc2 = ifc1 + mpg%fsfcp(mpg%ifssep(1,2), 2) - 1
                     DO ifc=ifc1,ifc2
                       ic1 = mpg%fccv(mpg%fsfc(ifc), 1)
                       ic2 = mpg%fccv(mpg%fsfc(ifc), 2)
@@ -4060,13 +4073,14 @@ CONTAINS
 !     belonging to each face of the flux surface
                   DO 100 ic=1,2
                     IF (ic .EQ. 1) THEN
-                      ifs = mpg%ifssep
+                      ifs = mpg%ifssep(1,1)
                     ELSE IF (ic .EQ. 2 .AND. geometrytype .EQ. &
 &                       geometry_cdn) THEN
-                      ifs = mpg%ifssep2
+                      ifs = mpg%ifssep(1,2)
                     ELSE
                       GOTO 100
                     END IF
+                    IF (ifs .EQ. 0) GOTO 100
                     DO k=mpg%fsfcp(ifs, 1),mpg%fsfcp(ifs, 1)+mpg%fsfcp(&
 &                       ifs, 2)-1
                       ifc = mpg%fsfc(k)
@@ -4984,17 +4998,17 @@ CONTAINS
 !
           END SELECT
 !
-          IF ((fb_actuator(ifb) .EQ. 1 .OR. fb_actuator(ifb) .EQ. 3) &
-&             .OR. fb_actuator(ifb) .EQ. 8) WRITE(*, '(a,1p,i3,g15.6)') &
-&                                           'feedback_actuator ', &
-&                                           b2espcr(fb_species(ifb)), &
-&                                           saved_fb_actuator(ifb)
+          IF (fb_actuator(ifb) .EQ. 1 .OR. (fb_actuator(ifb) .GE. 3 &
+&             .AND. fb_actuator(ifb) .LE. 8)) WRITE(*, '(a,1p,i3,g15.6)'&
+&                                            ) 'feedback_actuator ', &
+&                                             b2espcr(fb_species(ifb)), &
+&                                             saved_fb_actuator(ifb)
         END IF
 !
 !
-        feedback_namelist_used = ((feedback_namelist_used .OR. &
-&         fb_actuator(ifb) .EQ. 1) .OR. fb_actuator(ifb) .EQ. 3) .OR. &
-&         fb_actuator(ifb) .EQ. 8
+        feedback_namelist_used = (feedback_namelist_used .OR. &
+&         fb_actuator(ifb) .EQ. 1) .OR. (fb_actuator(ifb) .GE. 3 .AND. &
+&         fb_actuator(ifb) .LE. 8)
 !
         IF (fb_current_prev(ifb) .GT. 0.0_R8) THEN
           saved_fb_prev(ifb) = fb_current_prev(ifb)

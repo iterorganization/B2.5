@@ -428,15 +428,21 @@ cxpb  Bring in wall data and compute oft-needed wall quantities
       call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:NION',nioni)
       call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:NSW',nsw)
       call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:NWALL',nbnd)
-#ifdef WG_TODO
-      call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:TARG1',1)
-      call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:TARG2',-1)
-      call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:TARG3',-1)
-      call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:TARG4',nx)
-#endif
+      if (maxval(mpg%strDiv).ge.1)
+     > call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:TARG1',
+     &      mpg%divFcP(1,2))
+      if (maxval(mpg%strDiv).ge.2)
+     > call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:TARG2',
+     &      mpg%divFcp(2,2))
+      if (maxval(mpg%strDiv).ge.3)
+     > call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:TARG3',
+     &      mpg%divFcP(3,2))
+      if (maxval(mpg%strDiv).ge.4)
+     > call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:TARG4',
+     &      mpg%divFcP(4,2))
       call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:IMP',ifsepimp)
       call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:OMP',ifsepomp)
-      call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:SEP',mpg%iFssep)
+      call mds_put_int('\TOP.SNAPSHOT.DIMENSIONS:SEP',mpg%iFssep(1,1))
 
       tdi='build_with_units($,"m")'
 
@@ -1170,31 +1176,27 @@ c
 #endif
       write(*,*) 'mdsput2 of ',trim(mds_signal_name),' with ',trim(tdi)
       call mds_err_msg(status)
-
-      call mds_put_double_rzdns('\TOP.SNAPSHOT:SMAF','N',
-     1 nx+2,ny+2,4,ns,b2npmo_smaf,'TEXTLIN','TEXTPL','')
-      call mds_put_double_rzdns('\TOP.SNAPSHOT:SMAG','N',
-     1 nx+2,ny+2,4,ns,b2npmo_smag,'TEXTLIN','TEXTPL','')
-      call mds_put_double_rzdns('\TOP.SNAPSHOT:SMAV','N',
-     1 nx+2,ny+2,4,ns,b2npmo_smav,'TEXTLIN','TEXTPL','')
-      call mds_put_double_rzns('\TOP.SNAPSHOT:SMFR','N',
-     1 nx+2,ny+1,ns,smfr,'TEXTPL','')
 #endif
+
+      call mds_put_double_usdns('\TOP.SNAPSHOT:SMAF','N',
+     1     nCv,4,ns,state%srw%b2npmo_smaf,'TEXTLIN','TEXTPL','')
+      call mds_put_double_usdns('\TOP.SNAPSHOT:SMAG','N',
+     1     nCv,4,ns,state%srw%b2npmo_smag,'TEXTLIN','TEXTPL','')
+      call mds_put_double_usdns('\TOP.SNAPSHOT:SMAV','N',
+     1     nCv,4,ns,state%srw%b2npmo_smav,'TEXTLIN','TEXTPL','')
+      call mds_put_double_usns('\TOP.SNAPSHOT:SMFR','N',
+     1     nCv,ns,state%srw%smfr,'TEXTPL','')
       call mds_put_double_usdns('\TOP.SNAPSHOT:SMO','N',
      1     nCv,4,ns,state%sr%smo,'TEXTLIN','TEXTPL','')
-#ifdef WG_TODO
-      call mds_put_double_rzns('\TOP.SNAPSHOT:SMPR','N',
-     1 nx+2,ny+1,ns,smpr,'TEXTPL','')
-      call mds_put_double_rzns('\TOP.SNAPSHOT:SMPT','N',
-     1 nx+2,ny+1,ns,smpt,'TEXTPL','')
-#endif
+      call mds_put_double_usns('\TOP.SNAPSHOT:SMPR','N',
+     1     nCv,ns,state%srw%smpr,'TEXTPL','')
+      call mds_put_double_usns('\TOP.SNAPSHOT:SMPT','N',
+     1     nCv,ns,state%srw%smpt,'TEXTPL','')
       call mds_put_double_usdns('\TOP.SNAPSHOT:SMQ','N',
      1     nCv,4,ns,state%sr%smq,'TEXTLIN','TEXTPL','')
-#ifdef WG_TODO
-      tmp=smpr+smpt
-      call mds_put_double_rzns('\TOP.SNAPSHOT:SMTH','N',
-     1 nx+2,ny+1,ns,tmp,'TEXTPL','')
-#endif
+      tmp=state%srw%smpr+state%srw%smpt
+      call mds_put_double_usns('\TOP.SNAPSHOT:SMTH','N',
+     1     nCv,ns,tmp,'TEXTPL','')
       call mds_put_double_usns('\TOP.SNAPSHOT:RESCO','#/s',
      1     nCv,ns,state%dv%resco,'TEXTPL','')
       call mds_put_double_us('\TOP.SNAPSHOT:RESHE','W',
@@ -1391,9 +1393,10 @@ c
       fhisep=0.0_R8
       fnesep=0.0_R8
       fnisep=0.0_R8
-      if (mpg%iFssep.ne.0) then
-        do i = mpg%fsFcP(mpg%iFssep,1),
-     1         mpg%fsFcP(mpg%iFssep,1) + mpg%fsFcP(mpg%iFssep,2) - 1
+      if (mpg%iFssep(1,1).ne.0) then
+        do i = mpg%fsFcP(mpg%iFssep(1,1),1),
+     1         mpg%fsFcP(mpg%iFssep(1,1),1) +
+     2         mpg%fsFcP(mpg%iFssep(1,1),2) - 1
           iCv1 = mpg%fcCv(mpg%fsFc(i),1)
           iCv2 = mpg%fcCv(mpg%fsFc(i),2)
           if(mpg%cvOnClosedSurface(iCv1).neqv.
@@ -1405,9 +1408,10 @@ c
           endif
         enddo
       endif
-      if (mpg%iFssep2.ne.0) then
-        do i = mpg%fsFcP(mpg%iFssep2,1),
-     1         mpg%fsFcP(mpg%iFssep2,1) + mpg%fsFcP(mpg%iFssep2,2) - 1
+      if (mpg%iFssep(1,2).ne.0) then
+        do i = mpg%fsFcP(mpg%iFssep(1,2),1),
+     1         mpg%fsFcP(mpg%iFssep(1,2),1) +
+     2         mpg%fsFcP(mpg%iFssep(1,2),2) - 1
           iCv1 = mpg%fcCv(mpg%fsFc(i),1)
           iCv2 = mpg%fcCv(mpg%fsFc(i),2)
           if(mpg%cvOnClosedSurface(iCv1).neqv.

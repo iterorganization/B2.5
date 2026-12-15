@@ -136,6 +136,8 @@ c-----------------------------------------------------------------------
       use b2us_geo
       use b2us_map
       use b2us_plasma
+      use b2mod_boundary_namelist
+     & , only : nbc, core_boundary
       implicit none
 c
       type(mapping) :: mpg
@@ -220,7 +222,7 @@ c-----------------------------------------------------------------------
 c*** Local variables of general use
       real (kind=R8) ::
      *     hlp_s,hlp_v,hlp_zs,hlp_zv,hlp_zn1,hlp_zn2,zeff
-      integer i, j, k, ir, is, iCv, iFc, iFn, iFt
+      integer i, j, k, ir, is, ib, iCv, iFn
       logical hlp_l
 #ifdef B25_EIRENE
       integer iatm ! IYS 29.09.2017
@@ -363,20 +365,12 @@ csw 20sep2013 added
       hlp_zv  = 0.0_R8
       hlp_zn1 = 0.0_R8
       hlp_zn2 = 0.0_R8
-      if (omp(1).le.mpg%nCi) then ! take the first internal flux tube
-        iFt = mpg%cvFt(omp(1))
-      else
-        iFt = mpg%cvFt(omp(2))
-      end if
-      do i = 1, mpg%ftCvP(iFt,2)
-        iCv = mpg%ftCv(mpg%ftCvP(iFt,1)+i-1)
-        if(mpg%cvOnClosedSurface(iCv)) then
-          iFn = 0
-          do j = 1, mpg%cvFcP(iCv,2)
-            iFc = mpg%cvFc(mpg%cvFcP(iCv,1)+j-1)
-            if (max(mpg%fcCv(iFc,1),mpg%fcCv(iFc,2)).gt.mpg%nCi)
-     >       iFn = iFc
-          end do
+*   ..averages over the cells next to the core boundaries
+      do ib = 1, nbc
+        if (.not.core_boundary(ib)) cycle
+        do i = 1, mpg%bcCvP(ib,2)
+          iCv = mpg%bcCv(mpg%bcCvP(ib,1)+i-1,2)
+          iFn = mpg%cvFc(mpg%cvFcP(mpg%bcCv(mpg%bcCvP(ib,1)+i-1,1),1))
           if (iFn.gt.0) hlp_s=hlp_s+geo%fcS(iFn)
           hlp_v=hlp_v+geo%cvVol(iCv)
           zeff=0.0_R8
@@ -401,7 +395,7 @@ csw 20sep2013 added
             hlp_zn2 = hlp_zn2+
      .       geo%cvVol(iCv)*state_ext%na(iCv,is)*state_ext%za(iCv,is)
           end do
-        end if
+        end do
       end do
       if (hlp_v .gt. 0.0_R8) hlp_zeff = hlp_zv / hlp_v
       if (hlp_s .gt. 0.0_R8) hlp_zefs = hlp_zs / hlp_s

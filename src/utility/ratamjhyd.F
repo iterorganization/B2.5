@@ -340,10 +340,10 @@ c     Local variables
       integer, parameter :: nv=100
       real (kind=R8) ::
      1 v(1:nv),vf(1:nv+1),t(1:2*nv),dt(1:2*nv),du(0:1),
-     2 energy(1:2*nv,1:2*nv,1:2*nv), s(1:2*nv,1:2*nv,1:2*nv),
-     3 sv(1:2*nv,1:2*nv,1:2*nv),smo(0:nt,0:1),
-     4 eei(1:2*nv,1:2*nv,1:2*nv),eef(1:2*nv,1:2*nv,1:2*nv),
-     5 mdr(1:2*nv),mpol(1:2*nv)
+     2 smo(0:nt,0:1),mdr(1:2*nv),mpol(1:2*nv)
+c     ..on the heap: 5 x 64 MB, too big for the stack (-frecursive)
+      real (kind=R8), allocatable ::
+     1 energy(:,:,:), s(:,:,:), sv(:,:,:), eei(:,:,:), eef(:,:,:)
       real (kind=R8) ::
      *  rttt(0:nt), rtnt(0:nn)
       data duder/2e3_R8/
@@ -450,6 +450,9 @@ c     Local variables
         dt(1:nv) = vf(nv+1:2:-1)-vf(nv:1:-1)
         dt(nv+1:2*nv) = vf(2:nv+1)-vf(1:nv)
 *    --Then calculate 3D energy distribution
+        allocate(energy(1:2*nv,1:2*nv,1:2*nv), s(1:2*nv,1:2*nv,1:2*nv),
+     1   sv(1:2*nv,1:2*nv,1:2*nv), eei(1:2*nv,1:2*nv,1:2*nv),
+     2   eef(1:2*nv,1:2*nv,1:2*nv))
         Emin = mp*am*0.5_R8*3*sqrt(tmin*ev/mp/am)**2
         do i = 1,2*nv
          do j = 1,2*nv
@@ -524,6 +527,7 @@ c         write(*,*) 'Integrate momentum source'
           enddo
          enddo
         enddo
+        deallocate(energy, s, sv, eei, eef)
         write(*,*) 'linearize momentum source'
 c       write(*,*) 'smo(:,0)'
 c       write (*,*) (smo(it,0),it=0,nt)

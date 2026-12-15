@@ -268,8 +268,10 @@ c***  Standard set-up:
         do i = m%cvFcP(omp(ic),1),
      &         m%cvFcP(omp(ic),1) + m%cvFcP(omp(ic),2) - 1
           iFc = m%cvFc(i)
-          if ((m%fcFs(iFc).eq.m%iFssep .and.m%iFssep .ne.0).or.
-     &        (m%fcFs(iFc).eq.m%iFssep2.and.m%iFssep2.ne.0)) then
+          if
+     &     ((m%fcFs(iFc).eq.m%iFssep(1,1) .and. m%iFssep(1,1).ne.0) .or.
+     &      (m%fcFs(iFc).eq.m%iFssep(1,2) .and. m%iFssep(1,2).ne.0))
+     &     then
             icsepomp = ic + 1
             ifsepomp = iFc
             found = .true.
@@ -526,8 +528,10 @@ c*** Set default values according to current species list
         do i = m%cvFcP(imp(ic),1),
      &         m%cvFcP(imp(ic),1) + m%cvFcP(imp(ic),2) - 1
           iFc = m%cvFc(i)
-          if ((m%fcFs(iFc).eq.m%iFssep .and.m%iFssep .ne.0).or.
-     &        (m%fcFs(iFc).eq.m%iFssep2.and.m%iFssep2.ne.0)) then
+          if
+     &     ((m%fcFs(iFc).eq.m%iFssep(1,1) .and. m%iFssep(1,1).ne.0) .or.
+     &      (m%fcFs(iFc).eq.m%iFssep(1,2) .and. m%iFssep(1,2).ne.0))
+     &     then
             icsepimp = ic + 1
             ifsepimp = iFc
             found = .true.
@@ -621,12 +625,13 @@ c*** Set default values according to current species list
      &  'Warning: did not find separatrix location in IMP definition,',
      &  '         check specification of RZIMP in b2.user.parameters',
      &  '         if IMP is needed.'
-      if (m%isClassicalGrid.eq.1) call xertst(m%fsFcP(m%iFssep,2).gt.0,
-     & 'No separatrix faces!')
-      write(*,*) 'SEPARATRIX FLUX SURFACE AT iFs=',m%iFssep
-      if (m%iFssep2.gt.0) then
+      if (m%isClassicalGrid.eq.1)
+     > call xertst(m%fsFcP(m%iFssep(1,1),2).gt.0,
+     &  'No separatrix faces!')
+      write(*,*) 'SEPARATRIX FLUX SURFACE AT iFs=',m%iFssep(1,1)
+      if (m%iFssep(1,2).gt.0) then
         write(*,*) 'SECOND HALF OF CDN SEPARATRIX FLUX SURFACE AT iFs=',
-     &   m%iFssep2
+     &   m%iFssep(1,2)
       end if
 
       call subend ()
@@ -644,5 +649,35 @@ c*** Set default values according to current species list
       written = .true.
       return
       end subroutine write_b2mod_user_namelist
+
+      integer function steps_from_core(m, nsteps)
+*     Returns the index of the flux tube reached by moving nsteps flux
+*     tubes outwards from the innermost flux tube along the OMP list.
+      implicit none
+      type (mapping), intent(in) :: m
+      integer, intent(in) :: nsteps
+      integer j, k, iFt, iFn
+
+      j = 1
+      iFt = m%cvFt(omp(1))
+      if (iFt.eq.0) then
+        j = 2
+        iFt = m%cvFt(omp(2))
+      end if
+      k = 0
+      do while (k.lt.nsteps .and. j.lt.nomp)
+        iFn = m%cvFt(omp(j+1))
+        if (iFn.ne.iFt.and.iFn.ne.0) then
+          k = k + 1
+          iFt = iFn
+        else
+          call xertst( iFn.ne.0, 'stepped outside grid?')
+        end if
+        j = j + 1
+      end do
+      call xertst(k.eq.nsteps, 'Ran out of OMP steps!')
+      steps_from_core = iFt
+      return
+      end function steps_from_core
 
       end module b2mod_user_namelist

@@ -2782,7 +2782,6 @@ CONTAINS
     CALL CREATEB2RATESWORK(ncv, ns, st%rtw)
     CALL CREATEB2PLASMASNAPSHOT(ncv, nfc, ns, st%psnl)
     CALL CREATEB2PLASMASNAPSHOT(ncv, nfc, ns, st%psnc)
-!WG_TODO      call createB2Diagnostic( nCv, ns, nnreg, st % diag )
     CALL CREATEB2UPDATE(ncv, ns, st%update)
 !
     RETURN

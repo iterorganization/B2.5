@@ -15,7 +15,7 @@ c======================================================================
       parameter (lun=96)
       integer i
       logical open_file, file_ok
-      character*24 ufile
+      character*256 ufile
       external b2pwinm, open_file, xerrab
 c======================================================================
 c*** This routine works once

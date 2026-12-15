@@ -1114,9 +1114,10 @@
 
       m%nVx = (nx+2)*(ny+2) - nghostvxi
 
-! no. of flux surfaces (conservative estimate)
-      m%nFs = max(1,(1 + 1*nncut)*(ny + 2))
-      m%nFt = m%nFs
+! conservative bounds for number of surfaces and flux tubes
+! arrays are resized after construction
+      m%nFs = max(1,m%nFc)
+      m%nFt = max(1,m%nCi)
 
 ! max. no. of entries in cvVx (vertex list of each cell)
       m%nCmxVx = 4 * m%nCi + 2*m%nCg
@@ -5410,7 +5411,8 @@ c$$$      end do
         integer :: ix, iy, ix1, ix2, iyi, iyo, iymin, iymax, iout,
      .             n_omp, n_imp, n_sep, nxtl, nxtr
         integer :: autodet = 1, artificial_slab = 0
-        character*24 hlp_frm, filename
+        character*24 hlp_frm
+        character*256 filename
         logical file_ok
 #ifdef LEGACYCOMP
         integer newunit

@@ -58,7 +58,7 @@
       integer nCv, ns, itim
       integer i, is, iCv
       logical b2news_solving(4)
-      character*36 filename
+      character*256 filename
       logical lexist
       character*4 chitim
 
