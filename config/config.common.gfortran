@@ -71,7 +71,8 @@ BLD = ar rucv
 
 GRLIBES  = ${LD_NCARG}
 PLLIBES  = ${LD_MSCL}
-LDLIBES += ${LD_NAG} ${LD_NETCDF} ${LD_MKL} ${LD_SSP}
+# NAG after the other BLAS libraries: its own BLAS may not be thread-safe
+LDLIBES += $(filter-out -lnag%,${LD_NAG}) ${LD_MKL} ${LD_NAG} ${LD_NETCDF} ${LD_SSP}
 
 ifdef LD_CATALYST
   CXXFLAGS = -std=c++11 -DPARAVIEW_MAJOR_VERSION=${PARAVIEW_MAJOR_VERSION}
