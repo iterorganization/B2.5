@@ -1577,16 +1577,15 @@ cwdk also need to correct for degenerate faces?
       write (iout,'(1x,a,f10.7,a1)') 'GAMMAE=',gammae,','
       write (iout,'(1x,a,l1,a1)') 'LFEEDBACK=',lfeedback,','
 
-      write (iout,'(1x,a,i2,a1)') 'NNISO = ',nniso,','
-
-      if (nniso > 0)
-     .   call xerrab ('write_bcparms -- nniso > 0')
-
-      write (iout,'(1x,a,es10.2,a1)') 'TEISO = ',teiso,','
-      write (iout,'(1x,a,es10.2,a1)') 'TIISO = ',tiiso,','
-      write (iout,'(1x,a,es10.2,a1)') 'PHIISO = ',phiiso,','
-      write (iout,'(1x,a,(10(es10.2,a1)/))')
-     .       'NIISO(0)=',(niiso(is),',',is=0,ns)
+      write (iout,'(1x,a,i2,a1)') 'NNISO = ',0,','
+      if (nniso.gt.0) then
+        write(*,*) 'Removing isolated regions !'
+        write (iout,'(1x,a,es10.2,a1)') 'TEISO = ',teiso,','
+        write (iout,'(1x,a,es10.2,a1)') 'TIISO = ',tiiso,','
+        write (iout,'(1x,a,es10.2,a1)') 'PHIISO = ',phiiso,','
+        write (iout,'(1x,a,(10(es10.2,a1)/))')
+     .         'NIISO(0)=',(niiso(is),',',is=0,ns)
+      end if
 
       if (ncbs > 0)
      .  write (iout,'(1x,a,(10(1x,i5,a1)/))')
