@@ -180,11 +180,11 @@ csw 28feb2011 mpi
       call mpi_comm_size(MPI_COMM_WORLD,size_mpi,ierr_mpi)
       if(rank_mpi .ne. 0) then
 #ifdef B25_EIRENE
-        my_pe=rank_mpi
-        iunout=7+ifoff
 #ifdef _OPENMP
         call b25_eirene_threads(.true.)
 #endif
+        my_pe=rank_mpi
+        iunout=7+ifoff
         call eirene_find_param(0)
         do
 #ifdef _OPENMP
