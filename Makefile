@@ -172,13 +172,6 @@ SOLPSINCLUDE += -I${NCDIR}/include
 ifeq ($(UNAME),Darwin)
 SOLPSINCLUDE += -I${NCFDIR}/include
 endif
-# netCDF versions before 3.6 do not have the 64-bit offset format
-NCINC = $(wildcard ${NCDIR}/include/netcdf*.inc ${NCFDIR}/include/netcdf*.inc)
-ifneq ($(strip ${NCINC}),)
-ifeq ($(shell grep -qi nf_64bit_offset ${NCINC}; echo $$?),1)
-DPFINES += -DNO_NF_64BIT_OFFSET
-endif
-endif
 endif
 
 ifdef USE_IMPGYRO
