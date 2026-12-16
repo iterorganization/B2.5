@@ -313,7 +313,6 @@ csw 26feb2014
       integer :: gs_sni_d1, gs_sni_d2, gs_sni_d3
       integer :: gs_smo_d(1:4,1:3)
       integer :: gs_i1, gs_i2, gs_i3
-      integer :: gs_nfl
 
 *   ..procedures
       real (kind=R8) :: rratio
@@ -963,12 +962,18 @@ c           calculated at the end of the previous real time step
             call reinitialize_fort_file(15)
           endif
 c         SINGLE EIRENE CALL
-#ifdef USE_OPENMP_MPI_ALT
-          call b25_alt_barrier
+#if ( defined(USE_MPI) && defined(_OPENMP) && defined(B25_EIRENE) )
+          call b25_sleep_barrier
+#endif
+#if ( defined(_OPENMP) && defined(B25_EIRENE) )
+          call b25_eirene_threads(.true.)
 #endif
           call eirene_eirsrt(last,my_ltime,eirene_step_dt,tflux,
      *     b2brem,b2rad,b2qie(0),b2vdp,
      1     eirene_step_cpu)
+#if ( defined(_OPENMP) && defined(B25_EIRENE) )
+          call b25_eirene_threads(.false.)
+#endif
 c         Cumulate source terms from past and current Eirene calls
           if(n_avg_repeat.gt.1) then
            call cumulate_source_arrays(switch)
@@ -1006,12 +1011,18 @@ c         Calculate averaged source terms from all Eirene calls, if using repeat
      &                             geo, st%pl, st%dv, st_ext)
 csw 25jan2011 LTIME=.false. in eirsrt call
               my_ltime=.false.
-#ifdef USE_OPENMP_MPI_ALT
-              call b25_alt_barrier
+#if ( defined(USE_MPI) && defined(_OPENMP) && defined(B25_EIRENE) )
+              call b25_sleep_barrier
+#endif
+#if ( defined(_OPENMP) && defined(B25_EIRENE) )
+              call b25_eirene_threads(.true.)
 #endif
               call eirene_eirsrt(last,my_ltime,eirene_step_dt,tflux,
      *         b2brem,b2rad,b2qie(0),b2vdp,
      1         eirene_step_cpu)
+#if ( defined(_OPENMP) && defined(B25_EIRENE) )
+              call b25_eirene_threads(.false.)
+#endif
               eircount=eircount+1
             enddo
           endif
@@ -3053,6 +3064,26 @@ c   and apply linearisation
 
       endif
 #endif
+*   ..fatal checks, outside of the OpenMP region below
+      if(dpc_fix.lt.0) then
+        write(*,*) 'You are running the code with ' //
+     1   'a default option that has been determined ' //
+     2   'to be wrong!'
+        write(*,*) 'If you really want to do this, ' //
+     1   'you will need to set "eirene_dpc_fix" ' //
+     2   'in "b2mn.dat" to "0"'
+        call xertst(dpc_fix.ge.0,
+     1   'Invalid setting of "eirene_dpc_fix"')
+        call xerrab ('Error in value of eirene_dpc_fix!')
+      endif
+#ifndef FIXED_POINT
+      if (balance_netcdf.ne.0 .or.
+     *    switch%write_eirene_sources.ne.0) then
+        if (switch%tn_style.ne.0) then
+          call xerrab('netcdf not yet for tn_style.ne.0')
+        endif
+      endif
+#endif
       do istrai=1,nstrat !{
 * by ns
         recyc_hlp=0.0_R8
@@ -3060,7 +3091,6 @@ c   and apply linearisation
         gs_fsi = flux_scale(istrai)
         gs_inv_dbihend = 1.0_R8/dble(ih_end)
         gs_prod_3 = gs_ti * gs_fsi * gs_inv_dbihend
-        gs_nfl = nfl
 #if(defined(_OPENMP) && !defined(FIXED_POINT))
 !$OMP PARALLEL DEFAULT(NONE)
 !$OMP& SHARED(nCv,ns,dtim,sna0,smo0,smr0,smd0,she0,shi0,shn0)
@@ -3069,7 +3099,10 @@ c   and apply linearisation
 !$OMP& SHARED(dpc_fix,iscltst,stab_corr,no_sseicorr,l_neutrad)
 !$OMP& SHARED(use_recyceir,recyc,recyceir,crcstra,sclstra,sclalph)
 !$OMP& SHARED(b2eatcr,b2espcr,fluids_list,is_neutral,lneustra)
-!$OMP& SHARED(am,gs_nfl,nnatmi,nnmoli,nnioni,RF_NEUT,dtco,dtmo,dtei)
+#ifdef B25_EIRENE
+!$OMP& SHARED(nfl)
+#endif
+!$OMP& SHARED(am,nnatmi,nnmoli,nnioni,RF_NEUT,dtco,dtmo,dtei)
 !$OMP& SHARED(sni_av,smo_av,see_av,sei_av,smo_tot,sni_tot)
 !$OMP& SHARED(cor_ni,cor_mo,cor_ee,cor_ei,radarr)
 !$OMP& SHARED(balance_netcdf)
@@ -3133,17 +3166,7 @@ c                  t00=sni(ix+1,iy+1,ifl,istrai)*tflux(istrai)*
 c     *             recyctmp*flux_scale(istrai)
                   t00=sni_av(ic,ifl,istrai)*gs_prod_4
 
-                  if(dpc_fix.lt.0) then
-                    write(*,*) 'You are running the code with ' //
-     1               'a default option that has been determined ' //
-     2               'to be wrong!'
-                    write(*,*) 'If you really want to do this, ' //
-     1               'you will need to set "eirene_dpc_fix" ' //
-     2               'in "b2mn.dat" to "0"'
-                    call xertst(dpc_fix.ge.0,
-     1               'Invalid setting of "eirene_dpc_fix"')
-                    call xerrab ('Error in value of eirene_dpc_fix!')
-                  else if(dpc_fix.eq.0) then
+                  if(dpc_fix.eq.0) then
                                                   ! original wrong code
                   else if(dpc_fix.eq.1) then
                     t0=t00                        ! dpc fix!
@@ -3451,12 +3474,12 @@ c*** before correction (r), after correction (c), after iteration (i)
                     src_ms(0,3)=src_ms(0,3)+t0
                   endif
 c Radial momentum source component
-                  t0=smo_av(ic,gs_nfl+ifl,istrai)*
+                  t0=smo_av(ic,nfl+ifl,istrai)*
      *             gs_prod_4 * sclstra(j,istrai) *
      *             geo%cvHz(ic)
                   smr0(ic,0,is)=smr0(ic,0,is)+t0
 c Diamagnetic momentum source component
-                  t0=smo_av(ic,2*gs_nfl+ifl,istrai)*
+                  t0=smo_av(ic,2*nfl+ifl,istrai)*
      *             gs_prod_4 * sclstra(j,istrai) *
      *             geo%cvHz(ic)
                   smd0(ic,0,is)=smd0(ic,0,is)+t0
@@ -3782,16 +3805,13 @@ c     1         recyc_hlp*flux_scale(istrai)*sclstra(0,istrai)
 #ifndef FIXED_POINT
               if (balance_netcdf.ne.0 .or.
      *            switch%write_eirene_sources.ne.0) then
-                if (switch%tn_style.ne.0) then
-                  call xerrab('netcdf not yet for tn_style.ne.0')
-                endif
-                t0_a=sum(sei_av_eapl(ic,1:gs_nfl,istrai))*gs_prod_3* !djm Jan2017
+                t0_a=sum(sei_av_eapl(ic,1:nfl,istrai))*gs_prod_3* !djm Jan2017
      1           recyc_hlp*sclstra(0,istrai)
-                t0_m=sum(sei_av_empl(ic,1:gs_nfl,istrai))*gs_prod_3*
+                t0_m=sum(sei_av_empl(ic,1:nfl,istrai))*gs_prod_3*
      1           recyc_hlp*sclstra(0,istrai)
-                t0_i=sum(sei_av_eipl(ic,1:gs_nfl,istrai))*gs_prod_3*
+                t0_i=sum(sei_av_eipl(ic,1:nfl,istrai))*gs_prod_3*
      1           recyc_hlp*sclstra(0,istrai)
-                t0_p=sum(sei_av_eppl(ic,1:gs_nfl,istrai))*gs_prod_3*
+                t0_p=sum(sei_av_eppl(ic,1:nfl,istrai))*gs_prod_3*
      1           recyc_hlp*sclstra(0,istrai)
               endif
 #endif

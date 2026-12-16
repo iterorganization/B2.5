@@ -182,10 +182,13 @@ csw 28feb2011 mpi
 #ifdef B25_EIRENE
         my_pe=rank_mpi
         iunout=7+ifoff
+#ifdef _OPENMP
+        call b25_eirene_threads(.true.)
+#endif
         call eirene_find_param(0)
         do
-#ifdef USE_OPENMP_MPI_ALT
-          call b25_alt_barrier
+#ifdef _OPENMP
+          call b25_sleep_barrier
 #endif
           call mpi_bcast(ltrigger,1,MPI_LOGICAL,0,
      .                   MPI_COMM_WORLD,ierr_mpi)
@@ -349,8 +352,8 @@ csw
 
 #ifdef USE_MPI
 #ifdef B25_EIRENE
-#ifdef USE_OPENMP_MPI_ALT
-      call b25_alt_barrier
+#ifdef _OPENMP
+      call b25_sleep_barrier
 #endif
       ltrigger=.false.
       call mpi_bcast(ltrigger,1,MPI_LOGICAL,0,
