@@ -91,6 +91,7 @@
       m%nx    = nx
       m%ny    = ny
       m%nncut = nncut
+      m%periodic_bc = periodic_bc
 
       classical = isClassicalGrid(cflags)
 
@@ -1667,6 +1668,59 @@
          else
            write (*,*) 'X-point ', icut , ' not merged!'
          endif
+       end do
+
+! merging limiter tangency vertex
+! On limiter grids (nncut = 0) the last closed and first open flux
+! surfaces touch at the limiter tip. There, the E and W guard cells of
+! the first open row are each other's bottom neighbour, and the tip is
+! held twice: as the SW vertex of the first SOL cell, reached through
+! the W guard cell, and as the vertex of the E guard cell. Cell corners
+! and faces use both, so merge the E guard vertex into the SOL cell
+! vertex.
+       do iy = 0, ny-1
+         do ix = -1, nx
+           if (.not.isGhostCell(cflags(ix,iy,CELLFLAG_TYPE))) cycle
+           bix = bottomix(ix,iy)
+           biy = bottomiy(ix,iy)
+           if (bix.lt.-1 .or. bix.gt.nx .or.
+     .         biy.lt.-1 .or. biy.gt.ny) cycle
+           if (bix.eq.ix) cycle
+           if (.not.isGhostCell(cflags(bix,biy,CELLFLAG_TYPE))) cycle
+           if (bottomix(bix,biy).ne.ix .or.
+     .         bottomiy(bix,biy).ne.iy) cycle
+           ! (ix,iy) and (bix,biy) are mutual bottom neighbours;
+           ! act once, from the E guard cell (plasma on its W side)
+           lix = leftix(ix,iy)
+           liy = leftiy(ix,iy)
+           if (lix.lt.-1 .or. lix.gt.nx) cycle
+           if (isGhostCell(cflags(lix,liy,CELLFLAG_TYPE))) cycle
+           rix = rightix(bix,biy)
+           riy = rightiy(bix,biy)
+           if (rix.lt.-1 .or. rix.gt.nx) cycle
+           iVx1 = m%imapVx(rix,riy)
+           iVx2 = m%imapVx(ix,iy)
+           if (iVx1.eq.0 .or. iVx2.eq.0 .or. iVx1.eq.iVx2) cycle
+           if (points_match(crx(rix,riy,0), cry(rix,riy,0),
+     .                      crx(ix,iy,0), cry(ix,iy,0))) then
+             where (m%imapVx == iVx2)
+               m%imapVx = iVx1
+             end where
+             where (m%cvVx == iVx2)
+               m%cvVx = iVx1
+             end where
+             where (m%fcVx == iVx2)
+               m%fcVx = iVx1
+             end where
+             write (*,'(a,2i5,a,2i5,a,i6,a,i6)')
+     .         'Limiter tangency vertex merged: (', ix, iy,
+     .         ') into (', rix, riy, '), vertex ', iVx2, ' -> ', iVx1
+           else
+             write (*,'(a,2i5,a,2i5,a)')
+     .         'Limiter tangency vertex not merged: (', ix, iy,
+     .         ') and (', rix, riy, ') do not coincide!'
+           endif
+         end do
        end do
 
       ! sanity check

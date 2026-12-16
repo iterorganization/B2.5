@@ -1744,6 +1744,7 @@
             iFc = mpg%fsFc(i)
             do k = 1, 2
               iVx = mpg%fcVx(iFc,k)
+              wallcount = 0
               do j = mpg%vxFcP(iVx,1),
      &               mpg%vxFcP(iVx,1) + mpg%vxFcP(iVx,2) - 1
                 iFcc = mpg%vxFc(j)
@@ -1753,26 +1754,45 @@
                     if (indXpt(l).eq.iVx) duplicate = .true.
                   end do
                   if (.not.duplicate) then
-                    icount = icount + 1
-                    indXpt(icount) = iVx
-                    freg(icount) = mpg%fcReg(iFcc)
-                    flbl(icount) = mpg%fcLbl(iFcc)
+                    wallcount = wallcount + 1
+                    if (wallcount.eq.1) iFx1 = mpg%vxFc(j)
+                    if (wallcount.eq.2) iFx2 = mpg%vxFc(j)
                   end if
                 end if
               end do
+              if (.not.duplicate.and.wallcount.eq.2) then
+                icount = icount + 1
+                indXpt(icount) = iVx
+              end if
+              if (wallcount.eq.2) then
+                mpg%nTgc = mpg%nTgc + 1
+                freg(2*mpg%nTgc-1) = mpg%fcReg(iFx1)
+                freg(2*mpg%nTgc)   = mpg%fcReg(iFx2)
+                flbl(2*mpg%nTgc-1) = mpg%fcLbl(iFx1)
+                flbl(2*mpg%nTgc)   = mpg%fcLbl(iFx2)
+              end if
             end do
           end do
-          mpg%nTgc = icount
           allocate(mpg%tgVx(mpg%nTgc))
           allocate(mpg%strVx(mpg%nTgc))
           allocate(mpg%strVxP(mpg%nTgc,2))
+          allocate(mpg%strDiv(2*mpg%nTgc))
           mpg%tgVx(1:mpg%nTgc) = indXpt(1:mpg%nTgc)
           mpg%strVx(1:mpg%nTgc) = indXpt(1:mpg%nTgc)
-          mpg%strVxP(1,1) = 1
-          mpg%strVxP(1,2) = 1
-          allocate(mpg%strDiv(2))
-          mpg%strDiv(1) = 1
-          mpg%strDiv(2) = 2
+          do i = 1, mpg%nTgc
+            mpg%strVxP(i,1) = i
+            mpg%strVxP(i,2) = 1
+            if (freg(2*i-1).ne.0) then
+              mpg%strDiv(2*i-1) = freg(2*i-1)
+            else if (flbl(2*i-1).ne.0) then
+              mpg%strDiv(2*i-1) = flbl(2*i-1)
+            end if
+            if (freg(2*i).ne.0) then
+              mpg%strDiv(2*i) = freg(2*i)
+            else if (flbl(2*i).ne.0) then
+              mpg%strDiv(2*i) = flbl(2*i)
+            end if
+          end do
         end if
       end if
 
