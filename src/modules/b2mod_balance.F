@@ -3114,8 +3114,14 @@ cdjm Update ion heat sources
       write(*,*) 'Begin writing balance.nc file'
 
 *   ..create the balance.nc file, 64-bit offsets (it may pass 2 GiB)
+#ifdef NO_NF_64BIT_OFFSET
+      write(*,*) 'netCDF older than version 3.6: balance.nc can be '//
+     &           'incomplete if larger than 2 GiB'
+      status=nf_create('balance.nc',NF_CLOBBER,ncid)
+#else
       status=nf_create('balance.nc',ior(NF_CLOBBER,NF_64BIT_OFFSET),
      &                 ncid)
+#endif
       call check_cdf_status(status)
 
 *   ..define all of the dimensions that will be used
