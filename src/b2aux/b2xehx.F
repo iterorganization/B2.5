@@ -89,10 +89,11 @@
           ehx = -dpop + wrk0/(qe*wrk1)
         else
           ones = 1.0_R8
+          nete = log(ne)
 *       ..compute poloidal differences of po, te and log(ne) on faces
           call diff_p(nCv, nFc, nVx, 0, geo, mpg, po, wrkv, dpop)
           call diff_p(nCv, nFc, nVx, 0, geo, mpg, te, wrkv, wrk0)
-          call diff_p(nCv, nFc, nVx, 0, geo, mpg, log(ne), wrkv, wrk1)
+          call diff_p(nCv, nFc, nVx, 0, geo, mpg, nete, wrkv, wrk1)
 *       ..interpolate te to faces
           call intface(nCv,nFc,mpg%fcCv,ones,te,wrk2)
 *       ..compute ehx      

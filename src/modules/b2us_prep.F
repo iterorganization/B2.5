@@ -77,6 +77,7 @@
      .           ftReg(:), nxreg(:), reg(:,:), ixstart(:,:,:), ftLbl(:),
      .           ixend(:,:,:), iystart(:), iyend(:), nseg(:,:),
      .           verts(:), icornvx(:)
+      integer, save :: use_eirene = 0
       real(R8) :: xco(4), yco(4), babs
       real(R8) :: Xvertices(0:3), Yvertices(0:3)
       logical lfound, classical, bound, cellError, lstart, lgtube
@@ -90,6 +91,7 @@
       m%nx    = nx
       m%ny    = ny
       m%nncut = nncut
+      m%periodic_bc = periodic_bc
 
       classical = isClassicalGrid(cflags)
 
@@ -1668,6 +1670,59 @@
          endif
        end do
 
+! merging limiter tangency vertex
+! On limiter grids (nncut = 0) the last closed and first open flux
+! surfaces touch at the limiter tip. There, the E and W guard cells of
+! the first open row are each other's bottom neighbour, and the tip is
+! held twice: as the SW vertex of the first SOL cell, reached through
+! the W guard cell, and as the vertex of the E guard cell. Cell corners
+! and faces use both, so merge the E guard vertex into the SOL cell
+! vertex.
+       do iy = 0, ny-1
+         do ix = -1, nx
+           if (.not.isGhostCell(cflags(ix,iy,CELLFLAG_TYPE))) cycle
+           bix = bottomix(ix,iy)
+           biy = bottomiy(ix,iy)
+           if (bix.lt.-1 .or. bix.gt.nx .or.
+     .         biy.lt.-1 .or. biy.gt.ny) cycle
+           if (bix.eq.ix) cycle
+           if (.not.isGhostCell(cflags(bix,biy,CELLFLAG_TYPE))) cycle
+           if (bottomix(bix,biy).ne.ix .or.
+     .         bottomiy(bix,biy).ne.iy) cycle
+           ! (ix,iy) and (bix,biy) are mutual bottom neighbours;
+           ! act once, from the E guard cell (plasma on its W side)
+           lix = leftix(ix,iy)
+           liy = leftiy(ix,iy)
+           if (lix.lt.-1 .or. lix.gt.nx) cycle
+           if (isGhostCell(cflags(lix,liy,CELLFLAG_TYPE))) cycle
+           rix = rightix(bix,biy)
+           riy = rightiy(bix,biy)
+           if (rix.lt.-1 .or. rix.gt.nx) cycle
+           iVx1 = m%imapVx(rix,riy)
+           iVx2 = m%imapVx(ix,iy)
+           if (iVx1.eq.0 .or. iVx2.eq.0 .or. iVx1.eq.iVx2) cycle
+           if (points_match(crx(rix,riy,0), cry(rix,riy,0),
+     .                      crx(ix,iy,0), cry(ix,iy,0))) then
+             where (m%imapVx == iVx2)
+               m%imapVx = iVx1
+             end where
+             where (m%cvVx == iVx2)
+               m%cvVx = iVx1
+             end where
+             where (m%fcVx == iVx2)
+               m%fcVx = iVx1
+             end where
+             write (*,'(a,2i5,a,2i5,a,i6,a,i6)')
+     .         'Limiter tangency vertex merged: (', ix, iy,
+     .         ') into (', rix, riy, '), vertex ', iVx2, ' -> ', iVx1
+           else
+             write (*,'(a,2i5,a,2i5,a)')
+     .         'Limiter tangency vertex not merged: (', ix, iy,
+     .         ') and (', rix, riy, ') do not coincide!'
+           endif
+         end do
+       end do
+
       ! sanity check
       do ic = 1,m%nCv
         do iFc = m%cvFcP(ic,1),m%cvFcP(ic,1)+m%cvFcP(ic,2)-1
@@ -2423,15 +2478,18 @@
 
       deallocate(icornvx)
 
-      if (icount.eq.0) then
-        write (*,*) 'Found no points to be adapted in block 15'
-      else if (icount.eq.1) then
-        write (*,*) 'Found 1 point to be adapted in block 15:'
-        write (*,*) m%icornVx(1)
-      else
-        write (*,'(a,i4,a)')
-     .   'Found ',icount,' points to be adapted in block 15:'
-        write (*,*) m%icornVx(1:icount)
+      call ipgeti ('b2mndr_eirene', use_eirene)
+      if (use_eirene.ne.0) then
+        if (icount.eq.0) then
+          write (*,*) 'Found no points to be adapted in block 15'
+        else if (icount.eq.1) then
+          write (*,*) 'Found 1 point to be adapted in block 15:'
+          write (*,*) m%icornVx(1)
+        else
+          write (*,'(a,i4,a)')
+     .     'Found ',icount,' points to be adapted in block 15:'
+          write (*,*) m%icornVx(1:icount)
+        end if
       end if
 
       deallocate (icorner)
@@ -2500,15 +2558,15 @@
       call alloc_geometry (gm,
      &  mpg%nCv, mpg%nFc, mpg%nVx, mpg%nFs, mpg%nFt, mpg%nVmxCv)
 
-      call ipgetr('b2us_prep_Qalfmin',gm%Qalfmin)
-      call ipgetr('b2us_prep_Qalfmax',gm%Qalfmax)
-      call ipgetr('b2us_prep_Pbs_reduce_fac',pbs_red_fac)
-      call ipgeti('b2us_prep_mod_hc',mod_hc)
-      call ipgeti('b2us_prep_set_beta_0',set_beta)
-      call ipgeti('b2us_prep_Qalf_mod_style',Qalf_mod_style)
-      write (*,*) "Qalfmin=",gm%Qalfmin
-      write (*,*) "Qalfmax=",gm%Qalfmax
-      write (*,*) "Pbs reduce factor=",pbs_red_fac
+      call ipgetr ('b2us_prep_Qalfmin', gm%Qalfmin)
+      call ipgetr ('b2us_prep_Qalfmax', gm%Qalfmax)
+      call ipgetr ('b2us_prep_Pbs_reduce_fac', pbs_red_fac)
+      call ipgeti ('b2us_prep_mod_hc', mod_hc)
+      call ipgeti ('b2us_prep_set_beta_0', set_beta)
+      call ipgeti ('b2us_prep_Qalf_mod_style', Qalf_mod_style)
+      write (*,*) "Qalfmin=", gm%Qalfmin
+      write (*,*) "Qalfmax=", gm%Qalfmax
+      write (*,*) "Pbs reduce factor=", pbs_red_fac
 
 ! cell volumes
       do iy = -1, ny

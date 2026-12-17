@@ -185,6 +185,10 @@ csw 28feb2011 mpi
 #endif
         my_pe=rank_mpi
         iunout=7+ifoff
+*   ..open output.XXXX on iunout before Eirene writes anything to it,
+*     otherwise the first write auto-opens fort.7 and find_param
+*     no longer calls eirene_couple_init_output
+        call eirene_couple_init_output
         call eirene_find_param(0)
         do
 #ifdef _OPENMP
