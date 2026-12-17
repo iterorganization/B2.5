@@ -43,6 +43,7 @@
 
 *   ..local variables
       integer iFc
+      real (kind=R8) :: wrkc(nCv)
       character charns*3                                            !srv 17.06.02
 *   ..procedures
       external xertst, ipgeti, ipgetr
@@ -83,7 +84,8 @@
 *   ..compute flcbx, cvcbx
       if (switch%b2nxfc_style.eq.0) then
 *     ..compute wrkf
-        call intface(nCv,nFc,mpg%fcCv,geo%fcVol,ub*rob,wrkf)
+        wrkc = ub*rob
+        call intface(nCv,nFc,mpg%fcCv,geo%fcVol,wrkc,wrkf)
 *     ..compute flcbx, cvcbx
         flcb(:,0) = flub(:,0) + geo%fcPbshz*wrkf
         cvcb(:,0) = cvsb(:,0)

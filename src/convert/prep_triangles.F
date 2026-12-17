@@ -56,10 +56,10 @@
       lcheck = (ico > 0) .and. (iel > 0) .and. (iel2 > 0) .and.
      .         (iel == iel2)
       if (.not.lcheck) then
-        if (tria_mode.eq.0) write (*,*) 
+        if (tria_mode.eq.0) write (*,'(a)')
      .    'No valid fort.3[3-5] files found for conversion. '//
      .    'Creating new triangles instead (plasma domain only).'
-        if (tria_mode.eq.1) write (*,*) 
+        if (tria_mode.eq.1) write (*,'(a)')
      .    'No fort.3[3-5] files with void triangles found. '//
      .    'Only creating triangles in plasma domain.'
         ico  = 0
@@ -104,11 +104,19 @@
           node_vert(npnodes) = ivx              ! store plasma vertex number corresponding to the node
           vert_node(ivx) = npnodes
         else
-          write (*,'(a,i6,a,1p,1e15.8,a,1e15.8,a/a)')
-     .     'Vertex ', ivx ,' with coordinates (x, y) = (',
-     .      gm%vxX(ivx),',',gm%vxY(ivx),') not used. ',
-     .     'Likely X-point duplicate; not included among '//
-     .     'triangle nodes.'
+          if (mpg%periodic_bc.eq.0) then
+            write (*,'(a,i6,a,1p,1e15.8,a,1e15.8,a/a)')
+     .       'Vertex ', ivx ,' with coordinates (x, y) = (',
+     .        gm%vxX(ivx),',',gm%vxY(ivx),') not used. ',
+     .       'Likely X-point duplicate; not included among '//
+     .       'triangle nodes.'
+          else
+            write (*,'(a,i6,a,1p,1e15.8,a,1e15.8,a/a)')
+     .       'Vertex ', ivx ,' with coordinates (x, y) = (',
+     .        gm%vxX(ivx),',',gm%vxY(ivx),') not used. ',
+     .       'Likely periodicity boundary duplicate; '//
+     .       'not included among triangle nodes.'
+          endif
         endif
       end do
       write (*,*) 'Found ', npnodes, ' unique plasma vertices/nodes.'
@@ -125,11 +133,11 @@
 
       if (lcheck) then
         ! Read and convert triangles from existing files
-	! tria_mode 0: plasma + void
+        ! tria_mode 0: plasma + void
         ! tria_mode 1: void only
-        if (tria_mode.eq.0) 
+        if (tria_mode.eq.0)
      .    write (*,*) 'Converting triangles'
-        if (tria_mode.eq.1) 
+        if (tria_mode.eq.1)
      .    write (*,*) 'Converting triangles for void region'
         call conv_triangles(mpg, gm,
      .    nmxnodes, nmxelem, nnodes, nelem, npnodes, npelem,
