@@ -1242,8 +1242,9 @@
       if (allocated(mpg%fcs_wall)) then
       ! Count nFci
       ! A new segment starts when the flux tube changes OR when the
-      ! field-alignment (grazing) status of the face changes, so that
-      ! grazing runs are split off from target runs within one tube.
+      ! field-alignment (grazing) status of the face changes, so
+      ! sheath and field-aligned faces in one tube are split off
+      ! from each other
         mpg%nFci = 0
         fc_prev = abs(gm%fcQalf(mpg%fcs_wall(1),0)
      &        *gm%fcBb(mpg%fcs_wall(1),0)
