@@ -5,6 +5,7 @@
 
       use b2mod_types
       use b2mod_driver
+      use b2mod_openmp
       use b2mod_version
       use b2mod_neutrals_namelist
       use b2mod_neutr_src_scaling

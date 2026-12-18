@@ -462,17 +462,16 @@ GEEXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_GE}}
 GREXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_GR}}
 XDEXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_XD}}
 MNEXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_MN}}
-# With OpenMP and MPI, b2mn.exe also with the Eirene built with MPI only (b2run -m -t without -e). Only the files of B2.5
-# that use OpenMP threadprivate variables of Eirene are compiled again for it.
+# With OpenMP and MPI, b2mn_eirene_mpi.exe: b2mn.exe with the Eirene built with MPI only (b2run -m -t without -e).
 ifdef USE_EIRENE
 ifdef SOLPS_OPENMP
 ifdef EXT_MPI
 EIRMPI = ${SOLPSTOP}/modules/Eirene/builds/couple_SOLPS-ITER.${HOST_NAME}.${COMPILER}${EXT_MPI}${EXT_DEBUG}
 ifneq ($(wildcard ${EIRMPI}/libeirene.a),)
-EMEXE = ${OBJDIR}/eirene_mpi/b2mn.exe
-EMOBJS = ${OBJDIR}/eirene_mpi/b2mod_eirene.o ${OBJDIR}/eirene_mpi/b2mod_driver.o ${OBJDIR}/eirene_mpi/b2mod_main.o
+EMEXE = ${OBJDIR}/b2mn_eirene_mpi.exe
+EMSRCS = b2mod_eirene b2mod_driver b2mod_main
 else
-$(warning b2mn.exe for b2run -m -t without -e will not be compiled because the coupled Eirene with MPI is missing.)
+$(warning b2mn_eirene_mpi.exe for b2run -m -t without -e will not be compiled because the coupled Eirene with MPI is missing.)
 endif
 endif
 endif
@@ -1129,16 +1128,15 @@ endif
 ${MNEXE}: ${OBJDIR}/%.exe: ${OBJDIR}/%.o ${OBJDIR}/libb2.a ${MNEXTRA} ${MAKES}
 	${LD} ${LDOPTS} ${LPOPTS} ${FFLAGSEXTRA} -o $@ ${OBJDIR}/$*.o ${OBJDIR}/libb2.a ${EIRLIBS} ${IMASLIBS} ${PLLIBES} ${LDLIBES} ${LD_CATALYST} ${LDOPTSend}
 
-${EMEXE}: ${OBJDIR}/b2mn.o ${EMOBJS} ${OBJDIR}/libb2.a ${EIRMPI}/libeirene.a ${MAKES}
-	${LD} ${LDOPTS} ${LPOPTS} ${FFLAGSEXTRA} -o $@ ${OBJDIR}/b2mn.o ${EMOBJS} ${OBJDIR}/libb2.a $(subst ${EIRDIR},${EIRMPI},${EIRLIBS}) ${IMASLIBS} ${PLLIBES} ${LDLIBES} ${LD_CATALYST} ${LDOPTSend}
-
-${EMOBJS}: ${OBJDIR}/eirene_mpi/%.o: ${OBJDIR}/%.o ${EIRMPI}/libeirene.a
-	@mkdir -p ${OBJDIR}/eirene_mpi
-	@cp -f ${OBJDIR}/$*.f ${OBJDIR}/eirene_mpi/
-	cd ${OBJDIR}/eirene_mpi ; ${FC} ${FCOPTS} ${FPOPTS} ${FFLAGSEXTRA} -c ${INCMOD}${OBJDIR}/eirene_mpi ${INCMOD}${EIRMPI} ${MODINCLUDE} ${INCMODS} $(subst ${OBJDIR},${OBJDIR}/eirene_mpi,${OBJDEST}) $*.f
-
-${OBJDIR}/eirene_mpi/b2mod_driver.o: ${OBJDIR}/eirene_mpi/b2mod_eirene.o
-${OBJDIR}/eirene_mpi/b2mod_main.o: ${OBJDIR}/eirene_mpi/b2mod_driver.o
+# A single rule compiles the files in their order (each one uses the module files of the previous ones) and links
+${EMEXE}: ${OBJDIR}/b2mn.o $(patsubst %,${OBJDIR}/%.o,${EMSRCS}) ${OBJDIR}/libb2.a ${EIRMPI}/libeirene.a ${MAKES}
+	T=`mktemp -d "$${TMPDIR:-/tmp}/b2mn_eirene_mpi.XXXXXX"` && [ -d "$$T" ] || exit 1 ; \
+	trap 'rm -f "$$T"/*.f "$$T"/*.o "$$T"/*.mod "$$T"/*.smod "$$T"/*__genmod.f90 ; rmdir "$$T" 2> /dev/null' 0 ; \
+	for f in ${EMSRCS} ; do \
+	  cp -f ${OBJDIR}/$$f.f "$$T"/ || exit 1 ; \
+	  ( cd "$$T" && ${FC} ${FCOPTS} ${FPOPTS} ${FFLAGSEXTRA} -c ${INCMOD}"$$T" ${INCMOD}${EIRMPI} ${MODINCLUDE} ${INCMODS} $(subst ${OBJDIR},"$$T",$(filter-out -o %.o,${OBJDEST})) $$f.f ) || exit 1 ; \
+	done ; \
+	${LD} ${LDOPTS} ${LPOPTS} ${FFLAGSEXTRA} -o $@ ${OBJDIR}/b2mn.o $(patsubst %,"$$T"/%.o,${EMSRCS}) ${OBJDIR}/libb2.a $(subst ${EIRDIR},${EIRMPI},${EIRLIBS}) ${IMASLIBS} ${PLLIBES} ${LDLIBES} ${LD_CATALYST} ${LDOPTSend}
 
 ${AMEXE}: ${OBJDIR}/%.exe: ${OBJDIR}/%.o ${OBJDIR}/libb2.a ${AMEXTRA} ${MAKES}
 	${LD} ${LDOPTS} ${LPOPTS} ${FFLAGSEXTRA} -o $@ ${OBJDIR}/$*.o ${OBJDIR}/libb2.a ${AMEXTRA} ${IMASLIBS} ${LDLIBES} ${LDOPTSend}
@@ -1343,7 +1341,6 @@ ${OBJDIR}/parmmod.o: ${OBJDIR}/precision.o
 clean :
 	-mkdir ${OBJDIR}/.delete
 	-mv -i ${OBJDIR}/*.o ${OBJDIR}/*.f ${OBJDIR}/*.f90 ${OBJDIR}/*.a ${OBJDIR}/*.exe ${SRCDIR}/include/git_version_B25.h ${OBJDIR}/LISTOBJ ${OBJDIR}/dependencies ${OBJDIR}/mpiversion.mk ${OBJDIR}/.delete > /dev/null 2>&1
-	-mv -i ${OBJDIR}/eirene_mpi ${OBJDIR}/.delete > /dev/null 2>&1
 ifneq (${MOD},o)
 	-mv -i ${OBJDIR}/*.${MOD} ${OBJDIR}/.delete > /dev/null 2>&1
 endif

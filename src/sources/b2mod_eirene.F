@@ -168,6 +168,7 @@
      1 sna0, smo0, smr0, smd0, she0, shi0, shn0,
      & main_call, switch, geo, mpg, st, st_ext)
       use b2mod_subsys
+      use b2mod_openmp
       implicit none
       integer nCv, nFc, ns
       real (kind=R8) ::

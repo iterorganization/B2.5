@@ -56,7 +56,7 @@ BLD = ar rucv
 
 GRLIBES = ${LD_NCARG}
 PLLIBES = ${LD_MSCL}
-LDLIBES = ${LD_NAG} ${LD_NETCDF} ${LD_MKL} ${LD_SSP}
+LDLIBES = $(filter-out -lnag%,${LD_NAG}) ${LD_NETCDF} ${LD_MKL} ${LD_NAG} ${LD_SSP}
 
 ifdef SOLPS_MPI
   SOLPSINCLUDE += -I${EBROOTOPENMPI}/include
