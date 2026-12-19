@@ -80,7 +80,9 @@
       integer, save :: use_eirene = 0
       real(R8) :: xco(4), yco(4), babs
       real(R8) :: Xvertices(0:3), Yvertices(0:3)
+      character*256 filename
       logical lfound, classical, bound, cellError, lstart, lgtube
+      logical file_exists
       intrinsic pack
 
 !  assume a structured quadrilateral grid
@@ -2479,7 +2481,9 @@
       deallocate(icornvx)
 
       call ipgeti ('b2mndr_eirene', use_eirene)
-      if (use_eirene.ne.0) then
+      filename='input.dat'
+      call find_file(filename,file_exists)
+      if (use_eirene.ne.0.or.file_exists) then
         if (icount.eq.0) then
           write (*,*) 'Found no points to be adapted in block 15'
         else if (icount.eq.1) then
