@@ -490,7 +490,9 @@ c      hz = 1.0_R8*(1.0_R8-fac_hz)+fac_hz*vol/hx/hy
       end if
 
 *   ..build/convert the triangle mesh
-      if (use_eirene.ne.0)
+      filename='input.dat'
+      call find_file(filename,file_exists)
+      if (use_eirene.ne.0.or.file_exists)
      . call prep_triangles(nout(0),mpg, gm, tria_mode)
 
 *   ..convert feedback schemes (if present!)
