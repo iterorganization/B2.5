@@ -469,7 +469,7 @@ ifdef EXT_MPI
 EIRMPI = ${SOLPSTOP}/modules/Eirene/builds/couple_SOLPS-ITER.${HOST_NAME}.${COMPILER}${EXT_MPI}${EXT_DEBUG}
 ifneq ($(wildcard ${EIRMPI}/libeirene.a),)
 EMEXE = ${OBJDIR}/b2mn_eirene_mpi.exe
-EMSRCS = b2mod_eirene b2mod_driver b2mod_main
+EMSRCS = b2mod_eirene b2mod_driver b2mod_main b2mod_ual_io cdfchord cdfmovie
 else
 $(warning b2mn_eirene_mpi.exe for b2run -m -t without -e will not be compiled because the coupled Eirene with MPI is missing.)
 endif
@@ -1131,10 +1131,11 @@ ${MNEXE}: ${OBJDIR}/%.exe: ${OBJDIR}/%.o ${OBJDIR}/libb2.a ${MNEXTRA} ${MAKES}
 # A single rule compiles the files in their order (each one uses the module files of the previous ones) and links
 ${EMEXE}: ${OBJDIR}/b2mn.o $(patsubst %,${OBJDIR}/%.o,${EMSRCS}) ${OBJDIR}/libb2.a ${EIRMPI}/libeirene.a ${MAKES}
 	T=`mktemp -d "$${TMPDIR:-/tmp}/b2mn_eirene_mpi.XXXXXX"` && [ -d "$$T" ] || exit 1 ; \
-	trap 'rm -f "$$T"/*.f "$$T"/*.o "$$T"/*.mod "$$T"/*.smod "$$T"/*__genmod.f90 ; rmdir "$$T" 2> /dev/null' 0 ; \
+	trap 'rm -f "$$T"/*.f "$$T"/*.f90 "$$T"/*.o "$$T"/*.mod "$$T"/*.smod "$$T"/*__genmod.f90 ; rmdir "$$T" 2> /dev/null' 0 ; \
 	for f in ${EMSRCS} ; do \
-	  cp -f ${OBJDIR}/$$f.f "$$T"/ || exit 1 ; \
-	  ( cd "$$T" && ${FC} ${FCOPTS} ${FPOPTS} ${FFLAGSEXTRA} -c ${INCMOD}"$$T" ${INCMOD}${EIRMPI} ${MODINCLUDE} ${INCMODS} $(subst ${OBJDIR},"$$T",$(filter-out -o %.o,${OBJDEST})) $$f.f ) || exit 1 ; \
+	  s=$$f.f ; [ -f ${OBJDIR}/$$s ] || s=$$f.f90 ; \
+	  cp -f ${OBJDIR}/$$s "$$T"/ || exit 1 ; \
+	  ( cd "$$T" && ${FC} ${FCOPTS} ${FPOPTS} ${FFLAGSEXTRA} -c ${INCMOD}"$$T" ${INCMOD}${EIRMPI} ${MODINCLUDE} ${INCMODS} $(subst ${OBJDIR},"$$T",$(filter-out -o %.o,${OBJDEST})) $$s ) || exit 1 ; \
 	done ; \
 	${LD} ${LDOPTS} ${LPOPTS} ${FFLAGSEXTRA} -o $@ ${OBJDIR}/b2mn.o $(patsubst %,"$$T"/%.o,${EMSRCS}) ${OBJDIR}/libb2.a $(subst ${EIRDIR},${EIRMPI},${EIRLIBS}) ${IMASLIBS} ${PLLIBES} ${LDLIBES} ${LD_CATALYST} ${LDOPTSend}
 
