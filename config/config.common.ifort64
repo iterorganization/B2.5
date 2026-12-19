@@ -223,7 +223,8 @@ BLD      = ar rucv
 
 GRLIBES  = ${LD_NCARG}
 PLLIBES  = ${LD_MSCL}
-LDLIBES += ${LD_NETCDF} ${LD_NAG} ${LD_MKL} ${LD_SSP}
+# NAG after the other BLAS libraries: its own BLAS may not be thread-safe
+LDLIBES += ${LD_NETCDF} $(filter-out -lnag%,${LD_NAG}) ${LD_MKL} ${LD_NAG} ${LD_SSP}
 
 ifdef LD_CATALYST
   CXX      = c++

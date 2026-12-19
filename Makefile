@@ -462,6 +462,20 @@ GEEXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_GE}}
 GREXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_GR}}
 XDEXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_XD}}
 MNEXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_MN}}
+# With OpenMP and MPI, b2mn_eirene_mpi.exe: b2mn.exe with the Eirene built with MPI only (b2run -m -t without -e).
+ifdef USE_EIRENE
+ifdef SOLPS_OPENMP
+ifdef EXT_MPI
+EIRMPI = ${SOLPSTOP}/modules/Eirene/builds/couple_SOLPS-ITER.${HOST_NAME}.${COMPILER}${EXT_MPI}${EXT_DEBUG}
+ifneq ($(wildcard ${EIRMPI}/libeirene.a),)
+EMEXE = ${OBJDIR}/b2mn_eirene_mpi.exe
+EMSRCS = b2mod_eirene b2mod_driver b2mod_main b2mod_ual_io cdfchord cdfmovie
+else
+$(warning b2mn_eirene_mpi.exe for b2run -m -t without -e will not be compiled because the coupled Eirene with MPI is missing.)
+endif
+endif
+endif
+endif
 AMEXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_AM}}
 OEEXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_OE}}
 COEXE = ${patsubst %.exe, ${OBJDIR}/%.exe, ${PROG_CO}}
@@ -489,6 +503,9 @@ DBGAD = ${OBJDIR}/adDebug.o
 DEFAULT: VERSION AM_FILES ${MNEXE} ${AMEXE} ${OEEXE} ${COEXE} ${OTEXE} ${O9EXE}
 ALL: VERSION AM_FILES ${MNEXE} ${AMEXE} ${OEEXE} ${COEXE} ${OTEXE} ${O9EXE} ${XDEXE}
 NOPLOT: VERSION AM_FILES ${MNEXE} ${AMEXE} ${OEEXE} ${COEXE} ${OTEXE} ${O9EXE}
+DEFAULT: ${EMEXE}
+ALL: ${EMEXE}
+NOPLOT: ${EMEXE}
 DIFF_D: VERSION AM_FILES ${MNDEXE} ${OPTEXE}
 DIFF_B: VERSION AM_FILES ${MNBEXE} ${OPTEXE}
 DIFF_DD: VERSION AM_FILES ${MNHEXE}
@@ -1110,6 +1127,17 @@ endif
 
 ${MNEXE}: ${OBJDIR}/%.exe: ${OBJDIR}/%.o ${OBJDIR}/libb2.a ${MNEXTRA} ${MAKES}
 	${LD} ${LDOPTS} ${LPOPTS} ${FFLAGSEXTRA} -o $@ ${OBJDIR}/$*.o ${OBJDIR}/libb2.a ${EIRLIBS} ${IMASLIBS} ${PLLIBES} ${LDLIBES} ${LD_CATALYST} ${LDOPTSend}
+
+# A single rule compiles the files in their order (each one uses the module files of the previous ones) and links
+${EMEXE}: ${OBJDIR}/b2mn.o $(patsubst %,${OBJDIR}/%.o,${EMSRCS}) ${OBJDIR}/libb2.a ${EIRMPI}/libeirene.a ${MAKES}
+	T=`mktemp -d "$${TMPDIR:-/tmp}/b2mn_eirene_mpi.XXXXXX"` && [ -d "$$T" ] || exit 1 ; \
+	trap 'rm -f "$$T"/*.f "$$T"/*.f90 "$$T"/*.o "$$T"/*.mod "$$T"/*.smod "$$T"/*__genmod.f90 ; rmdir "$$T" 2> /dev/null' 0 ; \
+	for f in ${EMSRCS} ; do \
+	  s=$$f.f ; [ -f ${OBJDIR}/$$s ] || s=$$f.f90 ; \
+	  cp -f ${OBJDIR}/$$s "$$T"/ || exit 1 ; \
+	  ( cd "$$T" && ${FC} ${FCOPTS} ${FPOPTS} ${FFLAGSEXTRA} -c ${INCMOD}"$$T" ${INCMOD}${EIRMPI} ${MODINCLUDE} ${INCMODS} $(subst ${OBJDIR},"$$T",$(filter-out -o %.o,${OBJDEST})) $$s ) || exit 1 ; \
+	done ; \
+	${LD} ${LDOPTS} ${LPOPTS} ${FFLAGSEXTRA} -o $@ ${OBJDIR}/b2mn.o $(patsubst %,"$$T"/%.o,${EMSRCS}) ${OBJDIR}/libb2.a $(subst ${EIRDIR},${EIRMPI},${EIRLIBS}) ${IMASLIBS} ${PLLIBES} ${LDLIBES} ${LD_CATALYST} ${LDOPTSend}
 
 ${AMEXE}: ${OBJDIR}/%.exe: ${OBJDIR}/%.o ${OBJDIR}/libb2.a ${AMEXTRA} ${MAKES}
 	${LD} ${LDOPTS} ${LPOPTS} ${FFLAGSEXTRA} -o $@ ${OBJDIR}/$*.o ${OBJDIR}/libb2.a ${AMEXTRA} ${IMASLIBS} ${LDLIBES} ${LDOPTSend}
