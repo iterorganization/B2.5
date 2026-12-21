@@ -117,9 +117,18 @@ contains
     ! variable shapes
     integer :: dims(4)
     real (kind=R8) :: dvals(1)
+    ! CDF format variable
+    integer, save :: cdf_default = 0    ! used for setting a default NetCDF format
+    ! Procedures
+    external ipgeti, check_cdf_status
 
     ! Create and enter define mode
-    iret = nf_create(trim(filename), ncclob, ncid)
+    call ipgeti ('b2mndr_cdf_default', cdf_default)
+    if (cdf_default.eq.3 .or. cdf_default.eq.4) then
+      iret = nf_create(trim(filename), or(ncclob,nf_netcdf4), ncid)
+    else
+      iret = nf_create(trim(filename), ncclob, ncid)
+    end if
     call check_cdf_status(iret)
     ! define dimensions
     if (.not.batch_only) then
