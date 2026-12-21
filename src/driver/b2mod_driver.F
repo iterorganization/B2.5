@@ -217,7 +217,9 @@
      4  dt_min, dt_max, max_delta
 #ifndef NO_CDF
 #     include <netcdf.inc>
-      integer ncid
+      integer iret, ncid
+      integer, save :: cdf_default = 0    ! used for setting a default NetCDF format
+      integer, save :: cdf_old_format
 #endif
 #ifdef CATALYST
       logical use_catalyst
@@ -1373,6 +1375,51 @@ cwdk for now, dummy external state is created in b2mod_main
 csw 09oct2012
        call ipgeti ('b2mndr_old_style', old_style)             !pb 29.07.16
        call ipgeti ('b2mndr_av_read', ird_aver)                !pb 29.09.16
+#ifndef NO_CDF
+       call ipgeti ('b2mndr_cdf_default', cdf_default)
+       if (cdf_default .eq. 0) then        ! not set
+         write(*,*) 'Using the default NetCDF format'
+       else if (cdf_default .eq. 1) then   ! NetCDF classic
+         iret=NF_SET_DEFAULT_FORMAT(nf_format_classic,cdf_old_format)
+         write(*,*) 'Using the NetCDF classic format'
+       else if (cdf_default .eq. 2) then   ! NetCDF 64bit
+#ifdef NC_64BIT_OFFSET
+         iret=NF_SET_DEFAULT_FORMAT(nf_format_64bit_offset,
+     1    cdf_old_format)
+         write(*,*) 'Using the NetCDF 64bit offset format'
+#else
+         iret=NF_SET_DEFAULT_FORMAT(nf_format_64bit,cdf_old_format)
+         write(*,*) 'Using the NetCDF 64bit format'
+#endif
+#ifndef ITM
+       else if (cdf_default .eq. 3) then   ! NetCDF netcdf4
+         iret=NF_SET_DEFAULT_FORMAT(nf_format_netcdf4,cdf_old_format)
+         write(*,*) 'Using the NetCDF netcdf4 format'
+         open(unit=99,file='.netcdf4')
+         close(99)
+       else if (cdf_default .eq. 4) then   ! NetCDF netcdf4_classic
+         iret=NF_SET_DEFAULT_FORMAT(nf_format_netcdf4_classic,
+     1    cdf_old_format)
+         write(*,*) 'Using the NetCDF netcdf4_classic format'
+         open(unit=99,file='.netcdf4')
+         close(99)
+#else
+       else if (cdf_default .eq. 3 .or. cdf_default .eq. 4) then
+         call xerrab('NetCDF4 formats not supported on ITM domain!')
+#endif
+       else if (cdf_default .eq. 5) then   ! NetCDF 64bit_data
+#ifdef NC_64BIT_DATA
+         iret=NF_SET_DEFAULT_FORMAT(nf_format_64bit_data,cdf_old_format)
+         write(*,*) 'Using the NetCDF 64bit_data format'
+#else
+         write(*,*) 'NetCDF 64bit_data format unavailable'
+         write(*,*) 'Reverting to NetCDF 64bit format'
+         iret=NF_SET_DEFAULT_FORMAT(nf_format_64bit,cdf_old_format)
+#endif
+       else
+         call xerrab('b2mndr_cdf_default not in range 1::5')
+       endif
+#endif
        call ipgeti ('b2mndr_ids_save', ids_save )
        call ipgeti ('b2mndr_ids_av', ids_av )
        call xertst ( 0.le.ids_av, 'Invalid ids_av value')
