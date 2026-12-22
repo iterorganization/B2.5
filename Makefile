@@ -308,7 +308,8 @@ ifdef TEST_MAP
 DEFINES += -DTEST_MAP
 endif
 
-ifneq ($(wildcard $(MKLROOT)),)
+# PARDISO is provided by MKL: enable it only when MKL is on the link line
+ifneq ($(findstring -lmkl_,${LD_NAG} ${LD_MKL}),)
 DEFINES += -DPARDISO
 endif
 

@@ -107,7 +107,9 @@ ifndef SOLPS_CPP
         endif
       endif
     endif
-    LD_AL := $(shell pkg-config ${IMAS_PKG_LIST} --libs)
+    # Hosts may filter the pkg-config output with LD_AL_FILTER (e.g. DARWIN)
+    LD_AL_FILTER ?= cat
+    LD_AL := $(shell pkg-config ${IMAS_PKG_LIST} --libs | ${LD_AL_FILTER})
     ifdef LD_GGD
       LD_AL += ${LD_GGD}
     endif
@@ -115,13 +117,20 @@ ifndef SOLPS_CPP
   endif
 endif
 
+# Host-specific additions to LD_AL (config.$(HOST_NAME).$(COMPILER)), kept in both
+# standalone and SOLPS builds
+ifdef LD_AL_EXTRA
+  LD_AL += ${LD_AL_EXTRA}
+endif
+
 ifdef IMAS_PKG_LIST
   INCMODS += $(shell pkg-config ${IMAS_PKG_LIST} --cflags)
-  IMASLIBS = ${LD_AL}
+  # Hosts may set their own IMASLIBS (e.g. with -lUALFORTRANInterface_*)
+  IMASLIBS ?= ${LD_AL}
 endif
 
 ifdef MKLROOT
-  LD_MKL ?= -L${MKLROOT} -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core -liomp5 -lpthread
+  LD_MKL ?= -L${MKLROOT}/lib -L${MKLROOT}/lib/intel64 -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core -liomp5 -lpthread
 endif
 
 DBLFC = ${FC}
@@ -133,7 +142,7 @@ BLD = ar rucv
 GRLIBES  = ${LD_NCARG}
 PLLIBES  = ${LD_MSCL}
 # NAG after the other BLAS libraries: its own BLAS may not be thread-safe
-LDLIBES += ${LD_NETCDF} $(filter-out -lnag%,${LD_NAG}) ${LD_MKL} ${LD_NAG} ${LD_SSP}
+LDLIBES += ${LD_NETCDF} $(filter-out -lnag%,${LD_NAG}) ${LD_MKL} $(filter -lnag%,${LD_NAG}) ${LD_SSP}
 
 ifdef LD_CATALYST
   CXXFLAGS = -std=c++11 -DPARAVIEW_MAJOR_VERSION=${PARAVIEW_MAJOR_VERSION}

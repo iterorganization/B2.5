@@ -1,9 +1,12 @@
 # FN is the serial Fortran compiler used to build the netCDF utility programs.
 # If still unset (e.g. setup script exported FC=ifx without setting FN), pick
 # ifort when available, otherwise fall back to the same driver as FC.
+# Default FC: ifort if present, else ifx (intel-compilers 2025.x onwards ships only ifx)
 ifeq (${FC},f77)
   ifneq ($(shell command -v ifort 2>/dev/null),)
     FC = ifort
+  else ifneq ($(shell command -v ifx 2>/dev/null),)
+    FC = ifx
   endif
 endif
 ifeq (${FN},)
@@ -28,7 +31,11 @@ ifneq (,$(findstring ifx,${FC}))
   ifdef SOLPS_OPENMP
     ifneq ($(shell command -v ifort 2>/dev/null),)
       FN = ifort
-      MPI_FC = mpiifort
+      # Swap an ifx-based MPI wrapper to ifort; keep any other site choice
+      ifneq (,$(findstring ifx,${MPI_FC}))
+        MPI_FC = mpiifort
+      endif
+      MPI_FC ?= mpiifort
       ifdef SOLPS_MPI
         FC = ${MPI_FC}
       else
@@ -97,7 +104,7 @@ ifndef COMPILER_REDEF
   endif
  endif
 else
- INCMOD = - B
+ INCMOD = -I
  OBJDEST = -J${OBJDIR} -o ${OBJDIR}/$*.o
  OBNDEST = -J${OBNDIR} -o ${OBNDIR}/$*.o
  GFORTRAN_MAJOR_VERSION = $(shell ${FC} --version | head -1 | awk '{printf "%s ",$$NF,"\n"}' | cut -d '.' -f 1 )
@@ -111,8 +118,13 @@ else
   FPOPTS += -fopenmp
   LPOPTS += -fopenmp
  endif
- FPOPTS += ${MPI_CPP}
- LPOPTS += ${LD_MPI}
+ # Some hosts already add MPI_CPP / LD_MPI themselves: do not add them twice
+ ifeq (,$(and ${MPI_CPP},$(findstring ${MPI_CPP},${FPOPTS} ${FCOPTS} ${INCMODS})))
+  FPOPTS += ${MPI_CPP}
+ endif
+ ifeq (,$(and ${LD_MPI},$(findstring ${LD_MPI},${LPOPTS} ${LDOPTS} ${LDLIBES})))
+  LPOPTS += ${LD_MPI}
+ endif
  COMPILER_MAJOR_VERSION ?= $(shell ${FN} -V 2>&1 | grep -o "Version [0-9]*" | cut -d ' ' -f 2 )
 endif
 
@@ -191,7 +203,9 @@ ifndef SOLPS_CPP
         endif
       endif
     endif
-    LD_AL := $(shell pkg-config ${IMAS_PKG_LIST} --libs)
+    # Hosts may filter the pkg-config output with LD_AL_FILTER (e.g. DARWIN)
+    LD_AL_FILTER ?= cat
+    LD_AL := $(shell pkg-config ${IMAS_PKG_LIST} --libs | ${LD_AL_FILTER})
     ifdef LD_GGD
       LD_AL += ${LD_GGD}
     endif
@@ -199,9 +213,16 @@ ifndef SOLPS_CPP
   endif
 endif
 
+# Host-specific additions to LD_AL (config.$(HOST_NAME).$(COMPILER)), kept in both
+# standalone and SOLPS builds
+ifdef LD_AL_EXTRA
+  LD_AL += ${LD_AL_EXTRA}
+endif
+
 ifdef IMAS_PKG_LIST
   INCMODS += $(shell pkg-config ${IMAS_PKG_LIST} --cflags)
-  IMASLIBS = ${LD_AL}
+  # Hosts may set their own IMASLIBS (e.g. with -lUALFORTRANInterface_*)
+  IMASLIBS ?= ${LD_AL}
   ifeq ($(shell test ${COMPILER_MAJOR_VERSION} -ge 2021; echo $$?),0)
     FCOPTS += -diag-disable:5462
   endif
@@ -224,7 +245,7 @@ BLD      = ar rucv
 GRLIBES  = ${LD_NCARG}
 PLLIBES  = ${LD_MSCL}
 # NAG after the other BLAS libraries: its own BLAS may not be thread-safe
-LDLIBES += ${LD_NETCDF} $(filter-out -lnag%,${LD_NAG}) ${LD_MKL} ${LD_NAG} ${LD_SSP}
+LDLIBES += ${LD_NETCDF} $(filter-out -lnag%,${LD_NAG}) ${LD_MKL} $(filter -lnag%,${LD_NAG}) ${LD_SSP}
 
 ifdef LD_CATALYST
   CXX      = c++

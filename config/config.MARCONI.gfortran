@@ -4,7 +4,6 @@ CPP = /lib/cpp -traditional
 
 DDBLOPTION = -Ad # ???
 
-INCMOD = -B
 # Test whether necessary variables are set
 MDSPLUS_DIR ?= /marconi_work/FUSIO_ALL/SOLPS-ITER/${COMPILER}/MDSPLUS
 NCARG_ROOT  ?= /marconi_work/FUSIO_ALL/SOLPS-ITER/${COMPILER}/NCARG
@@ -46,7 +45,7 @@ ifdef IMAS_VERSION
   else
     GGD_VERSION ?= '0.0.0'
   endif
-  LD_AL += -lstdc++
+  LD_AL_EXTRA += -lstdc++
 else
   GGD_VERSION ?= '0.0.0'
   AL_MAJOR_VERSION = 0

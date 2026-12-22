@@ -2649,7 +2649,7 @@ cc Read saved sources
          gs_smo_d(4,2) = size(smo_mppl,2)
          gs_smo_d(4,3) = size(smo_mppl,3)
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP PARALLEL DEFAULT(NONE)
 !$OMP& SHARED(sni_av_papl,sni_av_pmpl,sni_av_pipl,sni_av_pppl)
 !$OMP& SHARED(sni_papl,sni_pmpl,sni_pipl,sni_pppl)
@@ -2660,7 +2660,7 @@ cc Read saved sources
 !$OMP& PRIVATE(gs_i1,gs_i2,gs_i3)
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(3)
 #endif
         do gs_i3=1,gs_sni_d3
@@ -2677,11 +2677,11 @@ cc Read saved sources
             end do
           end do
         end do
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(3)
 #endif
         do gs_i3=1,gs_smo_d(1,3)
@@ -2692,11 +2692,11 @@ cc Read saved sources
             end do
           end do
         end do
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(3)
 #endif
         do gs_i3=1,gs_smo_d(2,3)
@@ -2707,11 +2707,11 @@ cc Read saved sources
             end do
           end do
         end do
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(3)
 #endif
         do gs_i3=1,gs_smo_d(3,3)
@@ -2722,11 +2722,11 @@ cc Read saved sources
             end do
           end do
         end do
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(3)
 #endif
         do gs_i3=1,gs_smo_d(4,3)
@@ -2737,11 +2737,11 @@ cc Read saved sources
             end do
           end do
         end do
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END PARALLEL
 #endif
 
@@ -2919,7 +2919,7 @@ c   and apply linearisation
       src_ne=0.0_R8
       smo_tot=0.0_R8
       sni_tot=0.0_R8
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP PARALLEL DEFAULT(NONE)
 !$OMP& SHARED(nCv,ns,nstrat,smo_tot,sni_tot,smo_av,sni_av)
 !$OMP& SHARED(tflux,flux_scale,sclstra,sclalph,crcstra)
@@ -2937,7 +2937,7 @@ c   and apply linearisation
             else !}{
               recyctmp=recyc(is,istrai)
             endif !}
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO SCHEDULE(STATIC)
 #endif
             do ic = 1, nCv !{
@@ -2957,20 +2957,20 @@ c   and apply linearisation
               endif
               sni_tot(ic,ifl)=sni_tot(ic,ifl)+t00
             enddo !}
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO NOWAIT
 #endif
           enddo !}
         endif !}
       enddo !}
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END PARALLEL
 #endif
 #ifndef FIXED_POINT
       if (balance_netcdf.ne.0 .or.
      *    switch%write_eirene_sources.ne.0) then
         gs_copy_NSTRAT = NSTRAT
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP PARALLEL DEFAULT(NONE)
 !$OMP& SHARED(eirene_mc_pael_sne0to1,eirene_mc_pmel_sne0to1)
 !$OMP& SHARED(eirene_mc_piel_sne0to1)
@@ -2982,7 +2982,7 @@ c   and apply linearisation
 !$OMP& PRIVATE(gs_ic,gs_idim,gs_is,gs_istra)
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(3)
 #endif
 
@@ -2996,11 +2996,11 @@ c   and apply linearisation
           end do
         end do
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(4)
 #endif
 
@@ -3021,11 +3021,11 @@ c   and apply linearisation
           end do
         end do
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(4)
 #endif
 
@@ -3046,11 +3046,11 @@ c   and apply linearisation
           end do
         end do
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END PARALLEL
 #endif
 
