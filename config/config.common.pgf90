@@ -99,7 +99,9 @@ ifndef SOLPS_CPP
         endif
       endif
     endif
-    LD_AL := $(shell pkg-config ${IMAS_PKG_LIST} --libs)
+    # Hosts may filter the pkg-config output with LD_AL_FILTER (e.g. DARWIN)
+    LD_AL_FILTER ?= cat
+    LD_AL := $(shell pkg-config ${IMAS_PKG_LIST} --libs | ${LD_AL_FILTER})
     ifdef LD_GGD
       LD_AL += ${LD_GGD}
     endif
@@ -107,9 +109,16 @@ ifndef SOLPS_CPP
   endif
 endif
 
+# Host-specific additions to LD_AL (config.$(HOST_NAME).$(COMPILER)), kept in both
+# standalone and SOLPS builds
+ifdef LD_AL_EXTRA
+  LD_AL += ${LD_AL_EXTRA}
+endif
+
 ifdef IMAS_PKG_LIST
   INCMODS += $(shell pkg-config ${IMAS_PKG_LIST} --cflags)
-  IMASLIBS = ${LD_AL}
+  # Hosts may set their own IMASLIBS (e.g. with -lUALFORTRANInterface_*)
+  IMASLIBS ?= ${LD_AL}
 endif
 
 DBLFC = ${FC}

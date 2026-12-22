@@ -2643,7 +2643,7 @@ cxpb Under-relaxation scheme for smoothing of Eirene sources
          gs_smo_d(4,3) = size(smo_mppl,3)
          gs_smo_d(4,4) = size(smo_mppl,4)
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP PARALLEL DEFAULT(NONE)
 !$OMP& SHARED(sni_av_papl,sni_av_pmpl,sni_av_pipl,sni_av_pppl)
 !$OMP& SHARED(sni_papl,sni_pmpl,sni_pipl,sni_pppl)
@@ -2654,7 +2654,7 @@ cxpb Under-relaxation scheme for smoothing of Eirene sources
 !$OMP& PRIVATE(gs_i1,gs_i2,gs_i3,gs_i4)
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(4)
 #endif
       do gs_i4=1,gs_sni_d4
@@ -2673,11 +2673,11 @@ cxpb Under-relaxation scheme for smoothing of Eirene sources
           end do
         end do
       end do
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(4)
 #endif
       do gs_i4=1,gs_smo_d(1,4)
@@ -2690,11 +2690,11 @@ cxpb Under-relaxation scheme for smoothing of Eirene sources
           end do
         end do
       end do
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(4)
 #endif
       do gs_i4=1,gs_smo_d(2,4)
@@ -2707,11 +2707,11 @@ cxpb Under-relaxation scheme for smoothing of Eirene sources
           end do
         end do
       end do
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(4)
 #endif
       do gs_i4=1,gs_smo_d(3,4)
@@ -2724,11 +2724,11 @@ cxpb Under-relaxation scheme for smoothing of Eirene sources
           end do
         end do
       end do
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(4)
 #endif
       do gs_i4=1,gs_smo_d(4,4)
@@ -2741,11 +2741,11 @@ cxpb Under-relaxation scheme for smoothing of Eirene sources
           end do
         end do
       end do
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END PARALLEL
 #endif
 
@@ -2923,6 +2923,14 @@ c   and apply linearisation
       src_ne(:,3)=0.0_R8
       smo_tot=0.0_R8
       sni_tot=0.0_R8
+#ifdef _OPENMP
+!$OMP PARALLEL DEFAULT(NONE)
+!$OMP& SHARED(nx,ny,ns,nstrat,smo_tot,sni_tot,smo_av,sni_av)
+!$OMP& SHARED(tflux,flux_scale,sclstra,sclalph,crcstra)
+!$OMP& SHARED(recyc,recyceir,use_recyceir,iscltst,ih_end)
+!$OMP& SHARED(b2eatcr,fluids_list,is_neutral)
+!$OMP& PRIVATE(is,istrai,ix,iy,j,ifl,recyctmp,t00)
+#endif
       do is = 0, ns-1 !{
         if(.not.is_neutral(is)) then !{
           j=b2eatcr(is)
@@ -2933,6 +2941,9 @@ c   and apply linearisation
             else !}{
               recyctmp=recyc(is,istrai)
             endif !}
+#ifdef _OPENMP
+!$OMP DO SCHEDULE(STATIC)
+#endif
             do iy = -1, ny !{
               do ix = -1, nx !{
                 smo_tot(ix+1,iy+1,ifl)=smo_tot(ix+1,iy+1,ifl)+
@@ -2952,12 +2963,18 @@ c   and apply linearisation
                 sni_tot(ix+1,iy+1,ifl)=sni_tot(ix+1,iy+1,ifl)+t00
               enddo !}
             enddo !}
+#ifdef _OPENMP
+!$OMP END DO NOWAIT
+#endif
           enddo !}
         endif !}
       enddo !}
+#ifdef _OPENMP
+!$OMP END PARALLEL
+#endif
       if (balance_netcdf.ne.0 .or. write_eirene_sources.ne.0) then
         gs_copy_NSTRAT = NSTRAT
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP PARALLEL DEFAULT(NONE)
 !$OMP& SHARED(eirene_mc_pael_sne0to1,eirene_mc_pmel_sne0to1)
 !$OMP& SHARED(eirene_mc_piel_sne0to1)
@@ -2969,7 +2986,7 @@ c   and apply linearisation
 !$OMP& PRIVATE(gs_ix,gs_iy,gs_idim,gs_is,gs_istra)
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(4)
 #endif
 
@@ -2988,11 +3005,11 @@ c   and apply linearisation
           end do
         end do
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(5)
 #endif
 
@@ -3015,11 +3032,11 @@ c   and apply linearisation
           end do
         end do
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP DO COLLAPSE(5)
 #endif
 
@@ -3042,11 +3059,11 @@ c   and apply linearisation
           end do
         end do
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END DO
 #endif
 
-#if(defined(_OPENMP))
+#ifdef _OPENMP
 !$OMP END PARALLEL
 #endif
 
@@ -3060,6 +3077,18 @@ c   and apply linearisation
         eirene_mc_eppl_shi0to3 = 0.0_R8
 
       endif
+*   ..fatal checks, outside of the OpenMP region below
+      if(dpc_fix.lt.0) then
+        write(*,*) 'You are running the code with ' //
+     1   'a default option that has been determined ' //
+     2   'to be wrong!'
+        write(*,*) 'If you really want to do this, ' //
+     1   'you will need to set "eirene_dpc_fix" ' //
+     2   'in "b2mn.dat" to "0"'
+        call xertst(dpc_fix.ge.0,
+     1   'Invalid setting of "eirene_dpc_fix"')
+        call xerrab ('Error in value of eirene_dpc_fix!')
+      endif
       do istrai=1,nstrat !{
 * by ns
         recyc_hlp=0.0_R8
@@ -3067,6 +3096,57 @@ c   and apply linearisation
         gs_fsi = flux_scale(istrai)
         gs_inv_dbihend = 1.0_R8/dble(ih_end)
         gs_prod_3 = gs_ti * gs_fsi * gs_inv_dbihend
+#ifdef _OPENMP
+!$OMP PARALLEL DEFAULT(NONE)
+!$OMP& SHARED(nx,ny,ns,dtim,sna0,smo0,smr0,smd0,she0,shi0)
+!$OMP& SHARED(main_call)
+!$OMP& SHARED(istrai,gs_prod_3,ncall,eirene_mod,linearisation)
+!$OMP& SHARED(dpc_fix,iscltst,stab_corr,no_sseicorr,l_neutrad)
+!$OMP& SHARED(use_recyceir,recyc,recyceir,crcstra,sclstra,sclalph)
+!$OMP& SHARED(b2eatcr,b2espcr,fluids_list,is_neutral)
+#ifdef B25_EIRENE
+!$OMP& SHARED(nfl)
+#endif
+!$OMP& SHARED(am,nnatmi,nnmoli,nnioni,RF_NEUT,dtco,dtmo,dtei)
+!$OMP& SHARED(sni_av,smo_av,see_av,sei_av,smo_tot,sni_tot)
+!$OMP& SHARED(cor_ni,cor_mo,cor_ee,cor_ei,radarr)
+!$OMP& SHARED(balance_netcdf)
+!$OMP& SHARED(write_eirene_sources)
+!$OMP& SHARED(leftix,rightix,topiy,bottomiy,region)
+!$OMP& SHARED(vol,hz,na,ne,te,ti,ua,rpt,boris,kinrgy)
+!$OMP& SHARED(sni_av_papl,sni_av_pmpl,sni_av_pipl,sni_av_pppl)
+!$OMP& SHARED(smo_av_mapl,smo_av_mmpl,smo_av_mipl,smo_av_mppl)
+!$OMP& SHARED(sna_av_paat,sna_av_pmat,sna_av_piat)
+!$OMP& SHARED(sna_av_paml,sna_av_pmml,sna_av_piml)
+!$OMP& SHARED(sna_av_paio,sna_av_pmio,sna_av_piio)
+!$OMP& SHARED(sne_av_pael,sne_av_pmel)
+!$OMP& SHARED(see_av_eael,see_av_emel,see_av_eiel,see_av_epel)
+!$OMP& SHARED(sei_av_eapl,sei_av_empl,sei_av_eipl,sei_av_eppl)
+!$OMP& SHARED(eirene_mc_papl_sna0to1,eirene_mc_pmpl_sna0to1)
+!$OMP& SHARED(eirene_mc_pipl_sna0to1,eirene_mc_pppl_sna0to1)
+!$OMP& SHARED(eirene_mc_mapl_smo0to3,eirene_mc_mmpl_smo0to3)
+!$OMP& SHARED(eirene_mc_mipl_smo0to3,eirene_mc_mppl_smo0to3)
+!$OMP& SHARED(eirene_mc_paat_sna_bal,eirene_mc_pmat_sna_bal)
+!$OMP& SHARED(eirene_mc_piat_sna_bal,eirene_mc_paml_sna_bal)
+!$OMP& SHARED(eirene_mc_pmml_sna_bal,eirene_mc_piml_sna_bal)
+!$OMP& SHARED(eirene_mc_paio_sna_bal,eirene_mc_pmio_sna_bal)
+!$OMP& SHARED(eirene_mc_piio_sna_bal)
+!$OMP& SHARED(eirene_mc_pael_sne0to1,eirene_mc_pmel_sne0to1)
+!$OMP& SHARED(eirene_mc_eael_she0to3,eirene_mc_emel_she0to3)
+!$OMP& SHARED(eirene_mc_eiel_she0to3,eirene_mc_epel_she0to3)
+!$OMP& SHARED(eirene_mc_eapl_shi0to3,eirene_mc_empl_shi0to3)
+!$OMP& SHARED(eirene_mc_eipl_shi0to3,eirene_mc_eppl_shi0to3)
+!$OMP& PRIVATE(is,ix,iy,j,ifl,recyctmp,gs_prod_4,gs_inv_sqrt_ammpme)
+!$OMP& PRIVATE(rf0,t0,t00,t1,t2,t3,t4,dua,vthe)
+!$OMP& PRIVATE(t0_a,t0_m,t0_i,t0_p)
+!$OMP& PRIVATE(t1_apl,t1_mpl,t1_ipl,t1_ppl,t2_apl,t2_mpl,t2_ipl,t2_ppl)
+!$OMP& PRIVATE(t3_apl,t3_mpl,t3_ipl,t3_ppl,t4_apl,t4_mpl,t4_ipl,t4_ppl)
+!$OMP& FIRSTPRIVATE(recyc_hlp)
+!$OMP& REDUCTION(+:ssni,ssmo,ssee,ssei,sseicorr,sseistab,ssnastra)
+!$OMP& REDUCTION(+:ssnireg,sseereg,sseireg,rdneureg,recycereg)
+!$OMP& REDUCTION(+:recycireg,rad_neutr)
+!$OMP& REDUCTION(+:src_ni,src_mo,src_ms,src_ee,src_ei,src_es)
+#endif
         do is=0,ns-1 !{
           j=b2eatcr(is)
           gs_inv_sqrt_ammpme = 1.0_R8/sqrt(am(is)*mp/me)
@@ -3079,6 +3159,9 @@ c   and apply linearisation
           recyc_hlp=max(recyc_hlp,recyctmp)
           if(.not.is_neutral(is)) then !{
             ifl=fluids_list(is)
+#ifdef _OPENMP
+!$OMP DO SCHEDULE(STATIC)
+#endif
             do iy=-1,ny !{
               do ix=-1,nx !{
                 if(leftix(ix,iy).ne.-2 .and.
@@ -3095,15 +3178,6 @@ c     *             recyctmp*flux_scale(istrai)
                   t00=sni_av(ix+1,iy+1,ifl,istrai)* gs_prod_4
 
                   if(dpc_fix.lt.0) then
-                    write(*,*) 'You are running the code with ' //
-     1               'a default option that has been determined ' //
-     2               'to be wrong!'
-                    write(*,*) 'If you really want to do this, ' //
-     1               'you will need to set "eirene_dpc_fix" ' //
-     2               'in "b2mn.dat" to "0"'
-                    call xertst(dpc_fix.ge.0,
-     1               'Invalid setting of "eirene_dpc_fix"')
-                    call xerrab ('Error in value of eirene_dpc_fix!')
                   else if(dpc_fix.eq.0) then
                                                   ! original wrong code
                   else if(dpc_fix.eq.1) then
@@ -3445,11 +3519,17 @@ c Diamagnetic momentum source component
                 end if !}
               end do !}  ! ix
             end do !}  ! iy
+#ifdef _OPENMP
+!$OMP END DO NOWAIT
+#endif
           end if !}
         end do !}  ! is
         if (balance_netcdf.ne.0 .or. write_eirene_sources.ne.0) then !{
           rf0=RF_NEUT(1)
           do is=1,nnatmi !{
+#ifdef _OPENMP
+!$OMP DO SCHEDULE(STATIC)
+#endif
             do iy=-1,ny !{
               do ix=-1,nx !{
                 if(leftix(ix,iy).ne.-2 .and. rightix(ix,iy).ne.nx+1.and.
@@ -3470,8 +3550,14 @@ c Diamagnetic momentum source component
                 end if !}
               end do !}  ! ix
             end do !}  ! iy
+#ifdef _OPENMP
+!$OMP END DO NOWAIT
+#endif
           end do !}  ! natmi
           do is=1,nnmoli !{
+#ifdef _OPENMP
+!$OMP DO SCHEDULE(STATIC)
+#endif
             do iy=-1,ny !{
               do ix=-1,nx !{
                 if(leftix(ix,iy).ne.-2 .and. rightix(ix,iy).ne.nx+1.and.
@@ -3492,8 +3578,14 @@ c Diamagnetic momentum source component
                 end if !}
               end do !}  ! ix
             end do !}  ! iy
+#ifdef _OPENMP
+!$OMP END DO NOWAIT
+#endif
           end do !}  ! nmoli
           do is=1,nnioni !{
+#ifdef _OPENMP
+!$OMP DO SCHEDULE(STATIC)
+#endif
             do iy=-1,ny !{
               do ix=-1,nx !{
                 if(leftix(ix,iy).ne.-2 .and. rightix(ix,iy).ne.nx+1.and.
@@ -3514,8 +3606,14 @@ c Diamagnetic momentum source component
                 end if !}
               end do !}  ! ix
             end do !}  ! iy
+#ifdef _OPENMP
+!$OMP END DO NOWAIT
+#endif
           end do !}  ! nioni
         end if !}
+#ifdef _OPENMP
+!$OMP DO SCHEDULE(STATIC)
+#endif
         do iy=-1,ny !{
           do ix=-1,nx !{
             if(leftix(ix,iy).ne.-2 .and. rightix(ix,iy).ne.nx+1 .and.
@@ -4032,6 +4130,10 @@ c$$$                    endif
             end if !}
           end do !} ix
         end do !} iy
+#ifdef _OPENMP
+!$OMP END DO NOWAIT
+!$OMP END PARALLEL
+#endif
       end do !} istrai
 c
 c*** correct radiation losses for the molecule dissociation
