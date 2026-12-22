@@ -8,7 +8,9 @@ LD_NCARG   = -L${NCARG_ROOT}/lib -lncarg -lncarg_gks -lncarg_c -lX11 -lXext ${CA
 NAGDIR ?= ${LAPACK_DIR}
 LD_NAG     = -L${NAGDIR}/lib -llapack -lblas
 
-LD_AL = $(shell pkg-config ${IMAS_PKG_LIST} --libs | sed -E 's/-Wl,--defsym,[^[:space:]]+[[:space:]]*//g')
+# Strip -Wl,--defsym from the IMAS pkg-config output (also applied in config.common.gfortran)
+LD_AL_FILTER = sed -E 's/-Wl,--defsym,[^[:space:]]+[[:space:]]*//g'
+LD_AL = $(shell pkg-config ${IMAS_PKG_LIST} --libs | ${LD_AL_FILTER})
 ifneq ($(and ${SOLPS_CPP},${IMAS_PKG_LIST}),)
   LD_AL := ${LD_AL}
 endif
@@ -30,10 +32,6 @@ FC = gfortran
 endif
 endif
 
-ifdef SOLPS_OPENMP
-FPOPTS  += -fopenmp
-LPOPTS  += -fopenmp
-endif
 
 DDBLOPTION = -Ad # ???
 

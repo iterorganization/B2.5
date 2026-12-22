@@ -3,7 +3,7 @@ LD_NETCDF  = -L${NETCDF_LIB_DIR} -lnetcdf -L${NETCDF_FORTRAN_LIB_DIR} -lnetcdff 
 MSCL_ROOT ?= ${MSCL_HOME}
 CAIRO_LIBS := $(shell pkg-config cairo --libs)
 LD_NCARG   = -L${NCARG_LIB_DIR} -lncarg -lncarg_gks -lncarg_c -lX11 -lXext ${CAIRO_LIBS} -lfontconfig -lz -lXrender -lbz2 -ldl -L${FREETYPE_LIB_DIR} -lfreetype -L${LIBPNG_LIB_DIR} -lpng
-LD_NAG     = -L${LAPACK_LIB_DIR} -llapack -L${BLAS_LIB_DIR} -lblas
+LD_NAG     = $(addprefix -L,${LAPACK_LIB_DIR}) -llapack $(addprefix -L,${BLAS_LIB_DIR}) -lblas
 
 CPP = /usr/bin/cpp -traditional
 
@@ -22,10 +22,6 @@ FC = gfortran
 endif
 endif
 
-ifdef SOLPS_OPENMP
-FPOPTS  += -fopenmp
-LPOPTS  += -fopenmp
-endif
 
 DDBLOPTION = -Ad # ???
 
