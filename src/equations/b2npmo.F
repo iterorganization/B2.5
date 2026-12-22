@@ -548,9 +548,12 @@ cc What is computed in b2smdt corresponds to n du/dt,
 cc What is added here below corresponds to u dn/dt
          wrk3(:,is) = am(is)*mp*geo%cvVol*geo%cvHz*(pl%na(:,is)-
      &    psnl%na(:,is))*psnl%ua(:,is)/dtim
-         do iCv=1,mpg%nCi
-           wrk3(:,is) = wrk3(:,is)/(dtmo(is,mpg%cvReg(iCv))*rxf)
-         enddo
+         if (switch%nstg(0).eq.1.and.switch%nstg(1).eq.1
+     &     .and.switch%nstg(2).eq.1) then
+            do iCv=1,mpg%nCi
+              wrk3(:,is) = wrk3(:,is)/(dtmo(is,mpg%cvReg(iCv))*rxf)
+            enddo
+         endif
          wrk3(mpg%nCi+1:mpg%nCv,is) = 0.0_R8
          sr%smodt(:,0,is) = sr%smodt(:,0,is)-ts_factor*wrk3(:,is)
          smb = smb + sr%smodt(:,:,is)
