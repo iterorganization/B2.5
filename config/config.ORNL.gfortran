@@ -12,8 +12,16 @@ LD_MSCL    ?= -L${MSCL_ROOT} -lmscl
 LD_NCARG   ?= -L${NCARG_ROOT} -lncarg -lncarg_gks -lncarg_c -lX11 -lm
 LD_NAG     ?= -L${SOLPSLIB} -lblaslapack
 ifdef MKLROOT
-  MKL_LIB_DIR ?= ${MKLROOT}/lib
-  LD_MKL ?= -L${MKL_LIB_DIR} -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm -ldl
+  ifeq (,$(findstring -lmkl_,${LD_NAG}))
+    # lib (oneAPI 2024+), lib/intel64 (classic MKL, oneAPI <= 2023), lib/x86_64-linux-gnu (Debian/Ubuntu)
+    MKL_LIB_DIR ?= $(patsubst %/,%,$(dir $(firstword $(wildcard $(addprefix $(MKLROOT)/,$(addsuffix /libmkl_core.so,lib lib/intel64 lib/x86_64-linux-gnu))))))
+    ifneq ($(wildcard $(MKL_LIB_DIR)/libmkl_core.so),)
+      LD_MKL ?= -L${MKL_LIB_DIR} -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm -ldl
+    else
+      # No MKL libraries found: define LD_MKL empty so config.common.gfortran does not add its own
+      LD_MKL ?=
+    endif
+  endif
 endif
 
 CPP = /lib/cpp -traditional

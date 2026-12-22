@@ -23,10 +23,6 @@ FC = gfortran
 endif
 endif
 
-ifdef SOLPS_OPENMP
-FPOPTS  += -fopenmp
-LPOPTS  += -fopenmp
-endif
 
 DDBLOPTION = -Ad # ???
 

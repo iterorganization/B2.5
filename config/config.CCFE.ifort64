@@ -72,7 +72,7 @@ else
  endif
 endif
 
-LD_AL += -lxml2 -lstdc++
+LD_AL_EXTRA += -lxml2 -lstdc++
 
 
 #!!!Local Variables:
