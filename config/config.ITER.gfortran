@@ -26,7 +26,7 @@ ifndef SOLPS_CPP
 DEFINES   += -DNO_CDF
 endif
 endif
-LD_SSP    ?= $(shell pkg-config UMFPACK --libs)
+LD_SSP    ?= $(shell pkg-config UMFPACK --libs --keep-system-libs)
 
 DEFINES += -DNO_OPT
 ifndef SOLPS_CPP
