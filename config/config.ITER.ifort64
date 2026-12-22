@@ -24,7 +24,7 @@ DEFINES   += -DNO_CDF
 endif
 endif
 ifdef NAGDIR
-LD_NAG    ?= -lnag_nag
+LD_NAG    ?= -L${NAGDIR}/lib -lnag_nag
 ifndef SOLPS_CPP
 DEFINES   += -DNAG22 -DNO_F01AAF
 endif
@@ -34,7 +34,7 @@ ifndef SOLPS_CPP
 DEFINES   += -DNO_NAG
 endif
 endif
-LD_SSP    ?= $(shell pkg-config UMFPACK --libs)
+LD_SSP    ?= $(shell pkg-config UMFPACK --libs --keep-system-libs)
 
 DEFINES   += -DNO_OPT
 
@@ -42,12 +42,11 @@ CPP        = /lib/cpp -traditional
 
 
 # Avoid usage of ifx compiler until its issues are fixed
-# ifeq (,$(findstring CentOS,$(OS)))
-# MPI_FC    ?= mpiifort -fc=mpiifx
-# FN         = ifx
-# else
-# MPI_FC    ?= mpiifort
-# endif
+ifneq ($(shell command -v ifort 2>/dev/null),)
+MPI_FC    ?= mpiifort
+else
+MPI_FC    ?= mpiifx
+endif
 ifdef SOLPS_MPI
 FC         = ${MPI_FC}
 ifndef MPDIR
@@ -61,14 +60,18 @@ ifndef MPDIR
 MPDIR      = ${EBROOTIMPI}
 LD_MPI    += -Wl,-rpath,${MPDIR}/lib64
 endif
-# else
-# ifeq (,$(findstring CentOS,$(OS)))
-# FC         = ifx
-# endif
 endif
 endif
 
-# Needed in addition to config.common.ifort64 because of test below
+# Needed in addition to config.common.ifort64 because of test below:
+# (intel-compilers 2025.x onwards ships only ifx)
+ifeq (${FC},f77)
+  ifneq ($(shell command -v ifort 2>/dev/null),)
+    FC = ifort
+  else ifneq ($(shell command -v ifx 2>/dev/null),)
+    FC = ifx
+  endif
+endif
 COMPILER_MAJOR_VERSION ?= $(shell ${FC} -V 2>&1 | grep -o "Version [0-9]*" | cut -d ' ' -f 2 )
 
 FCOPTS     = -assume no2underscore -align commons -fPIC

@@ -12,7 +12,9 @@ LD_SSP ?= -L${SUITESPARSE_HOME}/lib -lumfpack -lamd -lcolamd -lsuitesparseconfig
 DEFINES += -DUMFPACK
 endif
 
-LD_AL = $(shell pkg-config ${IMAS_PKG_LIST} --libs | sed -E 's/-Wl,--defsym,[^[:space:]]+[[:space:]]*//g')
+# Strip -Wl,--defsym from the IMAS pkg-config output (also applied in config.common.gfortran)
+LD_AL_FILTER = sed -E 's/-Wl,--defsym,[^[:space:]]+[[:space:]]*//g'
+LD_AL = $(shell pkg-config ${IMAS_PKG_LIST} --libs | ${LD_AL_FILTER})
 ifneq ($(and ${SOLPS_CPP},${IMAS_PKG_LIST}),)
   LD_AL := ${LD_AL}
 endif
@@ -34,10 +36,6 @@ FC = gfortran
 endif
 endif
 
-ifdef SOLPS_OPENMP
-FPOPTS  += -fopenmp
-LPOPTS  += -fopenmp
-endif
 
 DDBLOPTION = -Ad # ???
 

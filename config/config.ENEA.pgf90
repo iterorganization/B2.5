@@ -6,7 +6,11 @@ ifndef LD_NAG
   $(error LD_NAG not defined)
 endif
 ifndef LD_NETCDF
-  $(error LD_NETCDF not defined)
+  NCDIR ?= /afs/efda-itm.eu/project/switm/netcdf/amd64_pgi
+  ifeq ($(wildcard ${NCDIR}/lib),)
+    $(error LD_NETCDF not defined and no netCDF library directory at ${NCDIR}/lib)
+  endif
+  LD_NETCDF = -L${NCDIR}/lib -lnetcdff -lnetcdf
 endif
 
 DEFINES += -DGOT_AMNSPROTO
@@ -19,8 +23,7 @@ SED = sed s:\#PREC\#:d:g
 
 DBLSED = sed -e s:\#PREC\#:d:g
 
-LDLIBES = -L/afs/efda-itm.eu/project/switm/netcdf/amd64_pgi/lib -lnetcdff -lnetcdf \
-	-L${AMNS} -lamns -L/usr/lib64/mysql -lmysqlclient \
+LDLIBES = -L${AMNS} -lamns -L/usr/lib64/mysql -lmysqlclient \
 	-L${UAL}/fortraninterface -lUALFORTRANInterface_pgi \
 	-rpath /afs/efda-itm.eu/project/lsf/7.0/linux2.6-glibc2.3-x86_64/lib
 
