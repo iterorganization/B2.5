@@ -5,6 +5,7 @@
 
       use b2mod_types
       use b2mod_driver
+      use b2mod_openmp
       use b2mod_version
       use b2mod_neutrals_namelist
       use b2mod_neutr_src_scaling
@@ -180,6 +181,9 @@ csw 28feb2011 mpi
       call mpi_comm_size(MPI_COMM_WORLD,size_mpi,ierr_mpi)
       if(rank_mpi .ne. 0) then
 #ifdef B25_EIRENE
+#ifdef _OPENMP
+        call b25_eirene_threads(.true.)
+#endif
         my_pe=rank_mpi
         iunout=7+ifoff
 *   ..open output.XXXX on iunout before Eirene writes anything to it,
@@ -188,6 +192,9 @@ csw 28feb2011 mpi
         call eirene_couple_init_output
         call eirene_find_param(0)
         do
+#ifdef _OPENMP
+          call b25_sleep_barrier
+#endif
           call mpi_bcast(ltrigger,1,MPI_LOGICAL,0,
      .                   MPI_COMM_WORLD,ierr_mpi)
           if(ltrigger) then
@@ -350,6 +357,9 @@ csw
 
 #ifdef USE_MPI
 #ifdef B25_EIRENE
+#ifdef _OPENMP
+      call b25_sleep_barrier
+#endif
       ltrigger=.false.
       call mpi_bcast(ltrigger,1,MPI_LOGICAL,0,
      .                   MPI_COMM_WORLD,ierr_mpi)

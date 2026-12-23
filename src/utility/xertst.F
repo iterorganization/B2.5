@@ -17,6 +17,9 @@
       end subroutine xertst
 
       subroutine b25_mpi_stop
+#if ( defined(USE_MPI) && defined(_OPENMP) && defined(B25_EIRENE) )
+      use b2mod_openmp, only : b25_sleep_barrier
+#endif
 #if ( defined(USE_MPI) && MPI_MOD > 0 )
       use mpi     ! IGNORE
 #endif
@@ -34,6 +37,9 @@
 #endif
       call mpi_initialized(init_mpi,ierr_mpi)
       if (init_mpi) then
+#if ( defined(USE_MPI) && defined(_OPENMP) && defined(B25_EIRENE) )
+        call b25_sleep_barrier
+#endif
 #ifdef B25_EIRENE
         call mpi_bcast(ltrigger,1,MPI_LOGICAL,0,
      .                   MPI_COMM_WORLD,ierr_mpi)

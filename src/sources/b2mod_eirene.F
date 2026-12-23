@@ -168,6 +168,7 @@
      1 sna0, smo0, smr0, smd0, she0, shi0, shn0,
      & main_call, switch, geo, mpg, st, st_ext)
       use b2mod_subsys
+      use b2mod_openmp
       implicit none
       integer nCv, nFc, ns
       real (kind=R8) ::
@@ -962,9 +963,18 @@ c           calculated at the end of the previous real time step
             call reinitialize_fort_file(15)
           endif
 c         SINGLE EIRENE CALL
+#if ( defined(USE_MPI) && defined(_OPENMP) && defined(B25_EIRENE) )
+          call b25_sleep_barrier
+#endif
+#if ( defined(_OPENMP) && defined(B25_EIRENE) )
+          call b25_eirene_threads(.true.)
+#endif
           call eirene_eirsrt(last,my_ltime,eirene_step_dt,tflux,
      *     b2brem,b2rad,b2qie(0),b2vdp,
      1     eirene_step_cpu)
+#if ( defined(_OPENMP) && defined(B25_EIRENE) )
+          call b25_eirene_threads(.false.)
+#endif
 c         Cumulate source terms from past and current Eirene calls
           if(n_avg_repeat.gt.1) then
            call cumulate_source_arrays(switch)
@@ -1002,9 +1012,18 @@ c         Calculate averaged source terms from all Eirene calls, if using repeat
      &                             geo, st%pl, st%dv, st_ext)
 csw 25jan2011 LTIME=.false. in eirsrt call
               my_ltime=.false.
+#if ( defined(USE_MPI) && defined(_OPENMP) && defined(B25_EIRENE) )
+              call b25_sleep_barrier
+#endif
+#if ( defined(_OPENMP) && defined(B25_EIRENE) )
+              call b25_eirene_threads(.true.)
+#endif
               call eirene_eirsrt(last,my_ltime,eirene_step_dt,tflux,
      *         b2brem,b2rad,b2qie(0),b2vdp,
      1         eirene_step_cpu)
+#if ( defined(_OPENMP) && defined(B25_EIRENE) )
+              call b25_eirene_threads(.false.)
+#endif
               eircount=eircount+1
             enddo
           endif
