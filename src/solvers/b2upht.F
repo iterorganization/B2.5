@@ -12,6 +12,8 @@
       use b2mod_b2cmpa
       use b2mod_numerics_namelist
      , , only : corr_core_dt, add_te_corr_to_po              ! IYS 19.12.2017, 21.09.2018
+      use b2mod_user_namelist
+     , , only : ft_omp, icsepomp
       use b2mod_switches
       use b2us_geo
       use b2us_map
@@ -154,7 +156,8 @@
 
       do iCv = 1, nCv
         ireg = mpg%cvReg(iCv)
-        if(mpg%cvOnClosedSurface(iCv).and.iCv.le.mpg%nCi) then      ! IYS 27.03.2019
+        if(mpg%cvOnClosedSurface(iCv).and.iCv.le.mpg%nCi .and.      ! IYS 27.03.2019
+     &     ft_omp(mpg%cvFt(iCv)).lt.(icsepomp - switch%nrings)) then
           iFt = mpg%cvFt(iCv)
           if (iFt.gt.0.and.iFt.le.mpg%nFt) then
             dti1(iCv) = tt1(iFt)/tt0(iFt) +
